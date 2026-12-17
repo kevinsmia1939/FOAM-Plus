@@ -214,7 +214,7 @@ def _add_generated_marker(obj):
         GENERATED_BY,
         "App::PropertyString",
         "Interface NCC",
-        QT_TRANSLATE_NOOP("App::Property", "Generator marker for CfdOF interface NCC regions"),
+        QT_TRANSLATE_NOOP("App::Property", "Generator marker for FOAM-Plus interface NCC regions"),
     )
 
 
@@ -528,7 +528,7 @@ def generateInterfaceFaceRefs(region_objects, tolerance=1e-5):
 def createInterfaceNccRegions(source_objects=None, analysis_obj=None, region_roles=None, interface_obj=None):
     """Create per-region interface shapes inside the analysis and one interface object.
 
-    The selected/source objects remain unchanged. For each source object, CfdOF
+    The selected/source objects remain unchanged. For each source object, FOAM-Plus
     retains that source as the base and applies each touching or overlapping
     selected source in sequence. Touching-only partners use Slice Apart. Partners
     with real shared volume use Boolean Cut on the containing/larger side so

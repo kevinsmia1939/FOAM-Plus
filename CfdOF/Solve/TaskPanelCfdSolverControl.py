@@ -319,7 +319,7 @@ class TaskPanelCfdSolverControl:
             elif name == 'driftFluxFoam':
                 name = 'driftFluxFoam / incompressibleDriftFlux'
             self.form.labelOpenFoamSolver.setText(f"OpenFOAM solver: {name}")
-            self.form.labelOpenFoamSolver.setToolTip("Logical solver selected by CfdOF. "
+            self.form.labelOpenFoamSolver.setToolTip("Logical solver selected by FOAM-Plus. "
                                                    "Foundation may launch an equivalent solver module.")
 
     def updateUI(self):
@@ -429,7 +429,7 @@ class TaskPanelCfdSolverControl:
                     )
                 
             if QtGui.QMessageBox.question(
-                    None, "CfdOF Workbench", text, defaultButton=QtGui.QMessageBox.Yes) == QtGui.QMessageBox.Yes:
+                    None, "FOAM-Plus Workbench", text, defaultButton=QtGui.QMessageBox.Yes) == QtGui.QMessageBox.Yes:
                 self.Start = time.time()
                 
                 if self.analysis_object.NeedsMeshRewrite or self.analysis_object.NeedsMeshRerun:

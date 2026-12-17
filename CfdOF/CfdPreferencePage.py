@@ -282,7 +282,7 @@ class CfdPreferencePage:
             if not is_admin:
                 button = QtGui.QMessageBox.question(
                     None,
-                    translate("Dialogs", "CfdOF Workbench"),
+                    translate("Dialogs", "FOAM-Plus Workbench"),
                     translate(
                         "Dialogs",
                         "Before installing this software, it is advised to run FreeCAD in administrator mode (hold down "

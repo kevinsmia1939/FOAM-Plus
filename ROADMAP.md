@@ -1,4 +1,4 @@
-# CfdOF Development Roadmap
+# FOAM-Plus Development Roadmap
 
 This is a (non-exhaustive) list of tasks which are planned or needed. If you would like to make a contribution,
 please consider tackling one of these items.

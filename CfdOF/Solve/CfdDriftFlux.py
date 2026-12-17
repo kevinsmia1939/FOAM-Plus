@@ -232,7 +232,7 @@ class TaskPanelCfdDriftFlux:
                          "Simple settling continues above the maximum fraction.")
             if form.greenPacking.isChecked():
                 help_text += " Green dispersion resists accumulation above the gel fraction."
-            form.packingHelp.setText(help_text + " CfdOF warns if the maximum is exceeded. "
+            form.packingHelp.setText(help_text + " FOAM-Plus warns if the maximum is exceeded. "
                                      "Transport can still raise the local fraction.")
         form.packingExponentLabel.setVisible(packed)
         form.packingExponent.setVisible(packed)

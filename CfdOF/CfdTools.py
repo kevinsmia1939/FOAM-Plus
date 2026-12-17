@@ -400,7 +400,7 @@ def cfdErrorBox(msg):
     """
     QtGui.QApplication.restoreOverrideCursor()
     if FreeCAD.GuiUp:
-        QtGui.QMessageBox.critical(None, translate("Dialogs", "CfdOF Workbench"), msg)
+        QtGui.QMessageBox.critical(None, translate("Dialogs", "FOAM-Plus Workbench"), msg)
     else:
         FreeCAD.Console.PrintError(msg + "\n")
 
@@ -1915,7 +1915,7 @@ class CfdSynchronousFoamProcess:
         self.outputErr += output
         self.outputAll += output
 
-# Only one container is needed. Start one for the CfdOF workbench as required
+# Only one container is needed. Start one for the FOAM-Plus workbench as required
 class DockerContainer:
     container_id = None
     usedocker = False

@@ -55,7 +55,7 @@ def fractions(heights, volumes, amount, percentage):
 
 
 def read_field(path, components):
-    # CfdOF writes ASCII fields. Small lists can be on a single line.
+    # FOAM-Plus writes ASCII fields. Small lists can be on a single line.
     text = path.read_text()
     match = re.search(r'internalField\s+nonuniform\s+List<\w+>\s+(\d+)\s*\(', text)
     if not match:

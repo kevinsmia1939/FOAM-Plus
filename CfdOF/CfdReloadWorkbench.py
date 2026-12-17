@@ -37,9 +37,9 @@ class CommandCfdReloadWorkbench:
 
     def GetResources(self):
         return {'MenuText': QT_TRANSLATE_NOOP("CfdOF_ReloadWorkbench",
-                                              "Reload CfdOF workbench"),
+                                              "Reload FOAM-Plus workbench"),
                 'ToolTip': QT_TRANSLATE_NOOP("CfdOF_ReloadWorkbench",
-                "Attempt to reload all CfdOF source files from disk. May break open documents!")}
+                "Attempt to reload all FOAM-Plus source files from disk. May break open documents!")}
 
     def IsActive(self):
         return True

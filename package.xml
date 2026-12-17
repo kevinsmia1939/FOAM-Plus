@@ -21,8 +21,8 @@
 
     <!--[ Info ]―――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――-->
 
-    <description>Computational Fluid Dynamics (CFD) based on OpenFOAM.</description>
-    <name>CfdOF</name>
+    <description>FOAM-Plus is a fork of CfdOF for setting up and running OpenFOAM simulations in FreeCAD.</description>
+    <name>FOAM-Plus</name>
 
     <!--[ Tags ]―――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――-->
 
@@ -60,21 +60,21 @@
     <!--[ Urls ]―――――――――――――――――――――――――――――――――――――――――――――――――――――――――――――-->
 
     <url
-        branch = 'master'
+        branch = 'experimental'
         type = 'repository'
-    >https://github.com/jaheyns/CfdOF</url>
+    >https://github.com/kevinsmia1939/FOAM-Plus</url>
 
     <url 
         type = 'documentation'
-    >https://github.com/jaheyns/CfdOF/README.md</url>
+    >https://github.com/kevinsmia1939/FOAM-Plus/blob/experimental/README.md</url>
 
     <url
         type = 'bugtracker'
-    >https://github.com/jaheyns/CfdOF/issues</url>
+    >https://github.com/kevinsmia1939/FOAM-Plus/issues</url>
   
     <url
         type = 'readme'
-    >https://github.com/jaheyns/CfdOF/raw/master/README.md</url>
+    >https://github.com/kevinsmia1939/FOAM-Plus/raw/experimental/README.md</url>
 
     <!--[ Content ]――――――――――――――――――――――――――――――――――――――――――――――――――――――――――-->
 

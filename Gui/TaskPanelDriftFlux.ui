@@ -47,7 +47,7 @@
    <property name="minimum"><double>0.000001</double></property>
    <property name="maximum"><double>0.999999</double></property>
    <property name="singleStep"><double>0.01</double></property>
-   <property name="toolTip"><string>Enter a fraction, e.g. 0.60 for 60% by volume. CfdOF warns above this value. Michaels–Bolger also stops settling at this fraction.</string></property>
+   <property name="toolTip"><string>Enter a fraction, e.g. 0.60 for 60% by volume. FOAM-Plus warns above this value. Michaels–Bolger also stops settling at this fraction.</string></property>
   </widget></item>
   <item row="6" column="0"><widget class="QLabel" name="packingExponentLabel">
    <property name="text"><string>Settling exponent a1</string></property>

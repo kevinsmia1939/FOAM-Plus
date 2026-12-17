@@ -30,7 +30,7 @@ import sys
 
 
 class CfdOFWorkbench(Workbench):
-    """CfdOF workbench object"""
+    """FOAM-Plus workbench object"""
 
     def __init__(self):
         import os
@@ -45,12 +45,12 @@ class CfdOFWorkbench(Workbench):
 
         icon_path = os.path.join(CfdTools.getModulePath(), "Gui", "Icons", "cfd.svg")
         self.__class__.Icon = icon_path
-        self.__class__.MenuText = translate("Workbench", "CfdOF")
-        self.__class__.ToolTip = translate("Workbench", "CfdOF workbench")
+        self.__class__.MenuText = translate("Workbench", "FOAM-Plus")
+        self.__class__.ToolTip = translate("Workbench", "FOAM-Plus workbench")
 
         icons_path = os.path.join(CfdTools.getModulePath(), "Gui", "Icons")
         QtCore.QDir.addSearchPath("icons", icons_path)
-        FreeCADGui.addPreferencePage(CfdPreferencePage, "CfdOF")
+        FreeCADGui.addPreferencePage(CfdPreferencePage, "FOAM-Plus")
 
     def Initialize(self):
         from PySide.QtCore import QT_TRANSLATE_NOOP
@@ -129,15 +129,15 @@ class CfdOFWorkbench(Workbench):
         for cmd in cmdlst:
             if isinstance(cmd, tuple):
                 if cmd[0] == 'T':
-                    self.appendToolbar(QT_TRANSLATE_NOOP("Workbench", "CfdOF"), [cmd[1]])
+                    self.appendToolbar(QT_TRANSLATE_NOOP("Workbench", "FOAM-Plus"), [cmd[1]])
                 else:
                     if len(cmd) == 2:
-                        self.appendMenu(QT_TRANSLATE_NOOP("Workbench", "&CfdOF"), [cmd[1]])
+                        self.appendMenu(QT_TRANSLATE_NOOP("Workbench", "&FOAM-Plus"), [cmd[1]])
                     else:
-                        self.appendMenu([QT_TRANSLATE_NOOP("Workbench", "&CfdOF"), cmd[1]], cmd[2])
+                        self.appendMenu([QT_TRANSLATE_NOOP("Workbench", "&FOAM-Plus"), cmd[1]], cmd[2])
             else:
-                self.appendMenu(QT_TRANSLATE_NOOP("Workbench", "&CfdOF"), [cmd])
-                self.appendToolbar(QT_TRANSLATE_NOOP("Workbench", "CfdOF"), [cmd])
+                self.appendMenu(QT_TRANSLATE_NOOP("Workbench", "&FOAM-Plus"), [cmd])
+                self.appendToolbar(QT_TRANSLATE_NOOP("Workbench", "FOAM-Plus"), [cmd])
 
         from CfdOF import CfdTools
         prefs = CfdTools.getPreferencesLocation()

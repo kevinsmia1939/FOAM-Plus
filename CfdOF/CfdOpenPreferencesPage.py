@@ -35,12 +35,12 @@ class CommandCfdOpenPreferencesPage:
         return {'MenuText': QT_TRANSLATE_NOOP("CfdOF_OpenPreferences",
                                                 "Open preferences"),
                 'ToolTip': QT_TRANSLATE_NOOP("CfdOF_OpenPreferences",
-                                                "Opens the CfdOF preferences page")}
+                                                "Opens the FOAM-Plus preferences page")}
     def IsActive(self):
         return True
 
     def Activated(self):
-        FreeCADGui.showPreferences("CfdOF")
+        FreeCADGui.showPreferences("FOAM-Plus")
 
 
 FreeCADGui.addCommand('CfdOF_OpenPreferences', CommandCfdOpenPreferencesPage())

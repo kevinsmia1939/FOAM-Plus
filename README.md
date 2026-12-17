@@ -1,6 +1,8 @@
-# Experimental branch of CfdOF: A Computational fluid dynamics (CFD) workbench for FreeCAD
+# FOAM-Plus
 
-Play ground work bench of CfdOF.
+FOAM-Plus is a fork of [CfdOF](https://github.com/jaheyns/CfdOF), a FreeCAD
+workbench for setting up and running OpenFOAM simulations. The default branch
+is `experimental`.
 
 ## Experimental features
 
@@ -9,7 +11,7 @@ Play ground work bench of CfdOF.
 Open **Physics Model → Solver**. **Automatic** preserves physics-based selection
 for existing analyses. Choosing a solver sets its phase, flow and time controls
 and disables incompatible options. Foundation modules are marked **(Foundation)**.
-Set the OpenFOAM installation separately in CfdOF preferences.
+Set the OpenFOAM installation separately in FOAM-Plus preferences.
 
 Select **MPPICFoam (OpenCFD)** and accept the panel to create or enable the
 particle setup. Double-click **MPPICFoam** in the analysis tree to configure it.
@@ -24,13 +26,13 @@ and lets you edit it again in the particle panel.
    Use a static mesh, isothermal flow and laminar or k–ε RANS.
 2. Click **OK** to save the physics selection. Double-click the existing
    **Fluid Properties** object and set the dispersed material density.
-   Choose **CfdOF → Add fluid properties** once to create the second object
+   Choose **FOAM-Plus → Add fluid properties** once to create the second object
    for the carrier fluid, then set its density and viscosity. If both objects
    already exist, edit them in place in this order. The slurry model
    computes mixture viscosity from carrier viscosity and concentration.
 3. Set gravity in **Physics Model**. Double-click **Drift flux** in the analysis
    tree to set the dilute settling speed in m/s. For older files, use
-   **CfdOF → Drift flux setup** to create the object with the saved settings.
+   **FOAM-Plus → Drift flux setup** to create the object with the saved settings.
    Both solvers share the speed and Simple settling exponent. Selecting
    Foundation also exposes the settling model, maximum fraction and Green
    dispersion. Switching solvers preserves hidden settings. Positive speed follows
@@ -39,7 +41,7 @@ and lets you edit it again in the particle panel.
    0.001 m/s and 4 are examples. Calibrate them for your suspension.
 4. Set the dispersed volume fraction in the initial fields and at inlets.
    Enter 0.05 for 5% by volume. The carrier fills the remainder.
-5. Write and run the case. CfdOF selects OpenCFD `driftFluxFoam` or
+5. Write and run the case. FOAM-Plus selects OpenCFD `driftFluxFoam` or
    Foundation `foamRun -solver incompressibleDriftFlux`. In ParaView,
    inspect `alpha.<first fluid label>` for local concentration.
 
@@ -115,7 +117,7 @@ To create an OpenCFD `reactingFoam` case from scratch:
    and initial-condition panels. In **Solver Job Control**, set the time
    and parallel options, then click **Write** and **Run**.
 
-CfdOF writes the chemistry and species fields along with the flow fields.
+FOAM-Plus writes the chemistry and species fields along with the flow fields.
 The built-in mechanism is single-step methane oxidation with ideal-gas
 thermochemistry and a shared Sutherland viscosity fit. It is intended for
 basic methane combustion setups. Temperature and mixing determine whether
@@ -135,7 +137,7 @@ See the [methane–air ignition example](Demos/MethaneIgnition).
    Create the mesh and define the fluid boundaries. Use the regular boundary
    and initial-condition panels for velocity, absolute pressure, and temperature.
 2. In **Solver Job Control**, browse to a folder containing a prepared OpenCFD
-   chemistry package under `constant/`. Enable **Generate reacting fields in CfdOF**.
+   chemistry package under `constant/`. Enable **Generate reacting fields in FOAM-Plus**.
    The package supplies `thermophysicalProperties`, `chemistryProperties`,
    `combustionProperties`, and the mechanism and species thermochemistry they
    reference. Use an explicit `foamChemistryFile` entry, a `species (...);`
@@ -145,13 +147,13 @@ See the [methane–air ignition example](Demos/MethaneIgnition).
    the composition of each inlet. The outlet and opening columns set the
    composition of any reverse flow. Each column must sum to 1.
 4. Set the time and parallel options, then click **Write** and **Run**.
-   CfdOF generates the initial and boundary fields and the numerical dictionaries.
+   FOAM-Plus generates the initial and boundary fields and the numerical dictionaries.
    Chemistry and combustion model selection come from the supplied package.
    The material cards contain species property data. A mechanism must also
    supply the reaction kinetics.
 
 For a prepared native case with its own fields or numerical settings, leave
-**Generate reacting fields in CfdOF** unchecked. CfdOF imports `0/`,
+**Generate reacting fields in FOAM-Plus** unchecked. FOAM-Plus imports `0/`,
 `constant/`, `system/fvSchemes`, and `system/fvSolution` and uses the mesh
 and patch names from the analysis. Use this mode for far-field or cyclic
 boundaries and advanced setups such as custom ignition sources.
@@ -162,7 +164,7 @@ boundaries and advanced setups such as custom ignition sources.
 - Set an initial temperature in each solid's **Solid Properties** panel. Leave it blank to use the analysis initial temperature.
 - For a heat exchanger, assign the **Fluid** role to each circuit and create a separate mesh for each one. Use **Fluid Properties** to assign a material and initial temperature to each fluid region. A blank temperature inherits the analysis value. One unassigned material can serve as the default for all remaining fluid regions.
 - Use independently configured region meshes, including snappyHexMesh, and couple non-matching region interfaces with NCC where supported by the OpenFOAM installation.
-- For periodic heat transfer through a solid, create two **Solid Boundary** objects on matching faces of the same region. Choose **Constraint → Cyclic** for both, then set one as the master and select it as the partner on the slave. For translation, enter the vector from master to slave. CfdOF uses cyclic AMI on OpenCFD and non-conformal cyclic coupling on Foundation.
+- For periodic heat transfer through a solid, create two **Solid Boundary** objects on matching faces of the same region. Choose **Constraint → Cyclic** for both, then set one as the master and select it as the partner on the slave. For translation, enter the vector from master to slave. FOAM-Plus uses cyclic AMI on OpenCFD and non-conformal cyclic coupling on Foundation.
 - Fluid periodic pairs can prescribe a temperature jump.
 - Try the [steady CHT demos](Demos/ConjugatedHeatTransferSteadyState), including the [microchip cooling example](Demos/ConjugatedHeatTransferSteadyState/microchip_cooling_ncc).
 
@@ -173,7 +175,7 @@ Choose **Fill by volume** for a quantity in mL or **Fill by percentage** for a p
 
 The default bottom-to-top direction is opposite gravity. Choose a signed axis to override it or when gravity is zero. For example, a 200 mL fluid domain filled with 100 mL of water gives the same initial condition as 50%. Half the volume can correspond to a different height in a tapered vessel.
 
-At run time, CfdOF uses Python 3 and OpenFOAM cell centres and volumes to initialise the time-zero phase field before parallel decomposition. It fills cells in order of height and assigns the same partial fraction to cells at the interface height to conserve the specified volume. The interface shape is approximate and depends on mesh resolution. The target covers the entire fluid mesh, including connected pipes or separate compartments. A volume above capacity stops initialisation. Disable volume fraction overrides in initialisation zones when using automatic fill.
+At run time, FOAM-Plus uses Python 3 and OpenFOAM cell centres and volumes to initialise the time-zero phase field before parallel decomposition. It fills cells in order of height and assigns the same partial fraction to cells at the interface height to conserve the specified volume. The interface shape is approximate and depends on mesh resolution. The target covers the entire fluid mesh, including connected pipes or separate compartments. A volume above capacity stops initialisation. Disable volume fraction overrides in initialisation zones when using automatic fill.
 
 ### Rotor disk source
 
@@ -187,7 +189,7 @@ Use **Rotor disk source** for an isothermal propeller on a stationary mesh with 
 
 **Impeller type** sets example dimensions for a marine propeller, three- or four-blade hydrofoil, or a 30° or 45° pitched-blade turbine. Changing diameter scales the chord lengths and hub radius. Editing a preset dimension switches to **Custom**. These generic proportions are starting points for axial flow studies. They do not reproduce commercial impellers or resolve radial discharge.
 
-**Blade profile** independently selects the lift and drag model. Choose Flat plate, NACA 0012, 2412 or 4412, or Custom coefficient table. The NACA tables are 2D numerical estimates generated with [NeuralFoil](https://github.com/peterdsharpe/NeuralFoil) 0.3.3 and AeroSandbox 4.2.10, including extrapolation at high angles. Select the nearest reference chord Reynolds number (20,000, 100,000 or 500,000) using relative speed × chord / kinematic viscosity. One table applies across the span at every time step. Predictions near stall and at low Reynolds numbers are particularly uncertain. The tables ship with CfdOF. Only regenerating them with `Data/RotorProfiles/generate.py` requires those packages.
+**Blade profile** independently selects the lift and drag model. Choose Flat plate, NACA 0012, 2412 or 4412, or Custom coefficient table. The NACA tables are 2D numerical estimates generated with [NeuralFoil](https://github.com/peterdsharpe/NeuralFoil) 0.3.3 and AeroSandbox 4.2.10, including extrapolation at high angles. Select the nearest reference chord Reynolds number (20,000, 100,000 or 500,000) using relative speed × chord / kinematic viscosity. One table applies across the span at every time step. Predictions near stall and at low Reynolds numbers are particularly uncertain. The tables ship with FOAM-Plus. Only regenerating them with `Data/RotorProfiles/generate.py` requires those packages.
 
 For custom profiles paste one row per angle with three comma- or space-separated numbers in the order angle in degrees, Cd, Cl. Use strictly increasing angles within −180° to 180° and cover the operating range. The green arrow uses the selected profile to estimate initial pumping.
 
@@ -206,11 +208,11 @@ Both **gmsh (tetrahedral)** and **gmsh (polyhedral)** expose **Gmsh settings** i
 ### MPPICFoam particle transport
 
 1. Set the carrier physics to **Single phase**, **Transient**, **Isothermal** and **Laminar**. Select one fluid material and use a static mesh.
-2. Choose **MPPICFoam particle setup** in CfdOF. This adds an **MPPICFoam** object under the analysis. Double-click it to edit the settings in FreeCAD's Tasks panel and check **Use MPPICFoam**.
+2. Choose **MPPICFoam particle setup** in FOAM-Plus. This adds an **MPPICFoam** object under the analysis. Double-click it to edit the settings in FreeCAD's Tasks panel and check **Use MPPICFoam**.
 3. Choose **Manual points** to enter one XYZ position in millimetres per parcel, or **Uniform fluid volume** to enter the number of physical particles per cubic centimetre. **Particles per parcel** controls how many physical particles each tracked parcel represents.
 4. Set the particle diameter, mass density, initial velocity, injection time, gravity and maximum packing fraction. Write and run the case from **Solver job control**.
 
-Particle parcels can wrap across cyclic AMI boundaries. In parallel, CfdOF keeps the two sides of the AMI interface on one rank for OpenFOAM particle tracking. You can combine MPPICFoam with **Rotor disk source**, **Mean velocity force**, or both on a static mesh. Use transient, isothermal, laminar flow with a single carrier fluid. The rotor case opens in ParaView with particle markers and stirring power. The source acts on the carrier velocity `U.carrier`, and particles respond through drag. This combination was tested on Linux with OpenCFD v2606 and requires OpenFOAM solver sources, `wmake` and Python 3 to build a case-local solver.
+Particle parcels can wrap across cyclic AMI boundaries. In parallel, FOAM-Plus keeps the two sides of the AMI interface on one rank for OpenFOAM particle tracking. You can combine MPPICFoam with **Rotor disk source**, **Mean velocity force**, or both on a static mesh. Use transient, isothermal, laminar flow with a single carrier fluid. The rotor case opens in ParaView with particle markers and stirring power. The source acts on the carrier velocity `U.carrier`, and particles respond through drag. This combination was tested on Linux with OpenCFD v2606 and requires OpenFOAM solver sources, `wmake` and Python 3 to build a case-local solver.
 
 **Plot Residuals** shows carrier velocity, pressure and particle-packing residuals, including from an existing MPPICFoam log. **Open ParaView** opens the saved particle cloud as sphere markers inside a transparent carrier mesh. When saved parcels are available, the view starts at their first saved frame, ready to play.
 

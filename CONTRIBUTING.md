@@ -1,12 +1,12 @@
-# CfdOF Contribution Guidelines
+# FOAM-Plus Contribution Guidelines
 
-We welcome contributions to CfdOF. In order to make contributions cohesive with the existing code, as well as
+We welcome contributions to FOAM-Plus. In order to make contributions cohesive with the existing code, as well as
 administration of the project manageable, when contributing please follow the following contribution guidelines. We
 have also included some suggestions to make contributing easier, such as development environment setup etc.
 
 ## Ethos
 
-Please note the overarching goal of CfdOF is to build simplified and steamlined access to the OpenFOAM® CFD library,
+Please note the overarching goal of FOAM-Plus is to build simplified and steamlined access to the OpenFOAM® CFD library,
 as opposed to simply exposing every available function in a GUI environment. So, although contributions are welcomed,
 we favour usability improvements over rapid expansion of the feature set.
 
@@ -22,14 +22,14 @@ Our philosophy is 'Do the basics well' and therefore robust operation takes prec
 
 ### Source code management
 
-The easiest way to develop for CfdOF is to work directly in the FreeCAD module installation directory for CfdOF
-(`$HOME/.FreeCAD/Mod/CfdOF` or `$HOME/.local/share/FreeCAD/Mod/CfdOF` on Linux and `%APPDATA%\FreeCAD\Mod\CfdOF` on
+The easiest way to develop for FOAM-Plus is to work directly in the FreeCAD module installation directory for FOAM-Plus
+(`$HOME/.FreeCAD/Mod/FOAM-Plus` or `$HOME/.local/share/FreeCAD/Mod/FOAM-Plus` on Linux and `%APPDATA%\FreeCAD\Mod\FOAM-Plus` on
 Windows) as the workbench will be loaded from this location. After installing the workbench via the
 Addon Manager, you should be able to use Git for source code management directly from this directory.
 A symlink can be used in Linux if you wish to work in a more convenient location.
 
-To contribute code, we suggest forking the CfdOF repository via the Github GUI, creating a new branch
-based on the latest development version in the 'dev' branch, and issuing a Merge Request with your
+To contribute code, we suggest forking the FOAM-Plus repository via the Github GUI, creating a new branch
+based on the latest development version in the 'experimental' branch, and issuing a Merge Request with your
 bug fix and/or new feature. The repository workflow we use is based on the [Github-flow] philosophy.
 Essentially, we ask all developers to submit merge requests for self-contained, tested and working features.
 Although the process can be frustrating at times, the long-term health of the project depends on being strict on the
@@ -44,14 +44,9 @@ If you wish to get a first impression or some guidance on a feature you are deve
 'Draft' merge request which can be updated later. Alternatively, open an issue for a proposed change to initiate a
 discussion.
 
-Please submit merge requests to the 'dev' branch after checking that all tests pass (see [Testing] below). This
-development version will periodically be tested more thoroughly by maintainers (typically on availability of new 
-OpenFOAM releases) and merged into the 'master' branch and tagged with a release number. This makes it avaiable
-for general users via the addon manager.
+Please submit pull requests to `experimental` after checking that all tests pass (see [Testing] below).
 
-Urgent bug fixes may also be cherry-picked into the 'master' branch by maintainers at other times.
-
-Before submitting a pull request, you are urged to rebase your changes on the latest 'dev' and clean
+Before submitting a pull request, you are urged to rebase your changes on the latest 'experimental' and clean
 up the git history, squashing unnecessary extra commits together and writing brief but meaningful commit
 messages.
 
@@ -162,7 +157,7 @@ commit changes, saving time and avoiding manual errors.
 
 ## Documentation
 
-At present, there is not much documentation available for CfdOF users. As such, for those contributors who would prefer
+At present, there is not much documentation available for FOAM-Plus users. As such, for those contributors who would prefer
 to help in non-code based ways, we would welcome contributions in terms of video and/or written user guides or
 tutorials.
 
@@ -182,7 +177,7 @@ will write the required XML only which can then be integrated with the Python Py
 
 - Please ensure that your indent spacing for your GUI template (XML) editing software is set to **x1 spaces** and not
   \tab or other indenting, to be consistent with the indenting produced by Qt designer.
-- Please note that in some places in the CfdOF GUI, we use a custom input field, GUI::InputField which will need to be
+- Please note that in some places in the FOAM-Plus GUI, we use a custom input field, GUI::InputField which will need to be
   included in your set up as a [custom widget].
 - You should be able to get a pre-built version of [Qt Designer here](https://build-system.fman.io/qt-designer-download)
   for Mac and Windows otherwise you can also download a copy using PIP (Package name: pyqt5-tools)

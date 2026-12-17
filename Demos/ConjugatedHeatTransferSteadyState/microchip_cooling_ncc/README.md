@@ -8,14 +8,14 @@ mean-velocity-force zone drives the air flow.
 
 ## Workflow
 
-Run `00-RunAll.FCMacro` in FreeCAD with CfdOF loaded, or run the numbered macros
+Run `00-RunAll.FCMacro` in FreeCAD with FOAM-Plus loaded, or run the numbered macros
 in order:
 
 1. `01-geometry.FCMacro`: create the five original region shapes. The heat sink
    is a fusion of its base and fins. No BooleanFragments object is created.
 2. `02-analysis.FCMacro`: configure steady-state physics, air, initial fields
    and solver settings.
-3. `03-meshes.FCMacro`: clone the source shapes through CfdOF's interface-region
+3. `03-meshes.FCMacro`: clone the source shapes through FOAM-Plus's interface-region
    generation, retain the Slice/Cut history, and create five Gmsh mesh objects.
    The original source shapes are hidden for the final view, not modified.
 4. `04-boundaries.FCMacro`: assign the room's external pressure opening and the
@@ -26,7 +26,7 @@ in order:
 
 Select each region mesh and generate its mesh, then write and run the solver
 case. Use a different mesh-case directory for each mesh, as configured by the
-macros. Select the desired installed OpenFOAM environment in CfdOF preferences;
+macros. Select the desired installed OpenFOAM environment in FOAM-Plus preferences;
 the macros do not select version-specific dictionary formats.
 
 ## Simulation Setup

@@ -410,7 +410,7 @@ class TaskPanelCfdMesh:
             if FreeCAD.GuiUp:
                 if QtGui.QMessageBox.question(
                     None,
-                    translate("Dialogs", "CfdOF Workbench"),
+                    translate("Dialogs", "FOAM-Plus Workbench"),
                     translate(
                         "Dialogs",
                         "The case setup for the mesher may need to be re-written "

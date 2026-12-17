@@ -40,9 +40,9 @@ class CommandCfdRunTests:
 
     def GetResources(self):
         return {'MenuText': QT_TRANSLATE_NOOP("CfdOF_RunTests",
-                                                     "Run CfdOF tests"),
+                                                     "Run FOAM-Plus tests"),
                 'ToolTip': QT_TRANSLATE_NOOP("CfdOF_RunTests",
-                                                    "Run CfdOF tests")}
+                                                    "Run FOAM-Plus tests")}
 
     def IsActive(self):
         return True
@@ -76,9 +76,9 @@ class CommandCfdCleanTests:
 
     def GetResources(self):
         return {'MenuText': QT_TRANSLATE_NOOP("CfdOF_CleanTests",
-                                                     "Clean CfdOF tests"),
+                                                     "Clean FOAM-Plus tests"),
                 'ToolTip': QT_TRANSLATE_NOOP("CfdOF_CleanTests",
-                                                    "Clean up temporary data created by CfdOF unit tests")}
+                                                    "Clean up temporary data created by FOAM-Plus unit tests")}
 
     def IsActive(self):
         return True

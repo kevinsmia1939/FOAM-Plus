@@ -169,7 +169,7 @@ class TaskPanelCfdPhysicsSelection:
             if name == 'MPPICFoam':
                 form.viscousCheckBox.setChecked(True)
                 form.radioButtonLaminar.setChecked(True)
-        hint = preset.hint if preset else 'CfdOF selects the solver from your physics and analysis objects.'
+        hint = preset.hint if preset else 'FOAM-Plus selects the solver from your physics and analysis objects.'
         issue = SolverSelection.installationIssue(name, self.foamDir)
         if issue:
             hint = (hint + ' ' + issue).strip()

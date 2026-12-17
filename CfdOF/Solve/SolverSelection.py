@@ -15,7 +15,7 @@ class Preset(NamedTuple):
 
 DRIFT = Preset(('driftFluxFoam',), 'DriftFlux', time='Transient',
                hint='Edit the first Fluid Properties for the dispersed phase. After clicking OK, '
-                    'use CfdOF → Add fluid properties for the carrier if it is missing.')
+                    'use FOAM-Plus → Add fluid properties for the carrier if it is missing.')
 VOF = Preset(('interFoam',), 'FreeSurface', time='Transient', hint='Add exactly two fluids.')
 MULTI_VOF = Preset(('multiphaseInterFoam',), 'FreeSurface', time='Transient',
                    hint='Add three or more fluids.')
@@ -74,7 +74,7 @@ def installationIssue(name, directory):
                             for exe in platforms.glob('*/bin/foamRun')
                             for suffix in ('.so', 'Solver.so', '.dylib', 'Solver.dylib'))
         if not available and any(platforms.glob('*/bin/blockMesh')):
-            return f"Select a Foundation installation providing {name} in CfdOF preferences."
+            return f"Select a Foundation installation providing {name} in FOAM-Plus preferences."
     elif name in OPENCFD and any(platforms.glob('*/bin/foamRun')):
-        return f"Select an OpenCFD installation for {name} in CfdOF preferences."
+        return f"Select an OpenCFD installation for {name} in FOAM-Plus preferences."
     return ''

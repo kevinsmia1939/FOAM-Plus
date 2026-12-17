@@ -1,7 +1,7 @@
 # Methane–air ignition
 
 Open [MethaneIgnition.FCStd](MethaneIgnition.FCStd) in FreeCAD and activate its
-CfdOF analysis. The model contains the fluid volume, a Gmsh mesh object, separate
+FOAM-Plus analysis. The model contains the fluid volume, a Gmsh mesh object, separate
 methane and air inlets, a static-pressure outlet, and the initial fields.
 
 1. Set a dedicated output directory in the analysis properties, then open the
