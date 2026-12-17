@@ -6,9 +6,10 @@ is `experimental`.
 
 ## Choosing a solver
 
-Set your OpenFOAM installation in **FOAM-Plus preferences**, then open
-**Physics Model → Solver**. Choose **Automatic** to let the physics settings
-determine the solver, or select a solver to see only compatible options.
+In **FOAM-Plus preferences**, enter your OpenCFD directory, your Foundation
+directory, or both. **Physics Model → Solver** automatically uses the matching
+installation for distribution-specific solvers. Shared solvers use your
+selected default. Rewrite the mesh and case scripts after switching installations.
 
 ### Drift flux
 
@@ -16,9 +17,24 @@ Use `driftFluxFoam` (OpenCFD) for transient suspensions or
 `incompressibleDriftFlux` (Foundation) for steady or transient suspensions.
 Add two **Fluid Properties** objects in either order, then open **Drift flux**
 and select **Suspension fluid** or **Carrier fluid**. The other dropdown fills
-automatically. Foundation also offers
+automatically. OpenCFD offers simple or general settling, slurry, plastic or
+Bingham plastic viscosity, and MULES controls. Foundation offers
 Michaels–Bolger settling and Green packing dispersion. The maximum solids
 fraction triggers a warning, but local concentrations can still exceed it.
+
+### Outlet filters
+
+For OpenCFD `driftFluxFoam` and two-fluid `interFoam` on static meshes, enable **Filter outlet** on an explicit outlet and
+check the fluids allowed to leave. Select only water to retain sand, or both
+fluids for unrestricted flow. **Backflow volume fraction** applies when flow
+reverses. Selective flow requires semi-implicit MULES with previous correction
+reuse off. On POSIX, Allrun builds a local solver with Python 3, OpenCFD sources
+and wmake. The filter imposes phase fluxes without modelling pressure losses or
+clogging. Ensure enough of the selected fluid reaches the outlet.
+
+For `MPPICFoam`, enable **Filter outlet** and uncheck **MPPIC particles** to
+rebound parcels while the carrier fluid exits. This uses OpenCFD's built-in
+patch interaction model and requires no compilation.
 
 ### MPPICFoam
 

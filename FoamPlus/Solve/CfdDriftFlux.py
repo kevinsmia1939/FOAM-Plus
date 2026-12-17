@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: LGPL-3.0-or-later
 """Drift-flux settings for Foundation and OpenCFD cases."""
 
+import math
 import os
 
 import FreeCAD
@@ -23,6 +24,60 @@ FIELDS = {
     "DriftSigma0": "sigma0",
     "DriftGreenExponent": "greenExponent",
 }
+
+
+# OpenCFD reads these from transportProperties and the alpha solver dictionary.
+# Keep separate properties so switching solvers preserves both sets of settings.
+OPENCFD_FIELDS = {
+    "DriftVelocityModel": (["simple", "general"], "Relative velocity model"),
+    "DriftAlphaMax": (1.0, "Maximum solids fraction"),
+    "DriftA1": (10.0, "Second exponent a1"),
+    "DriftResidualAlpha": (0.0, "Residual volume fraction"),
+    "DriftViscosityModel": (["slurry", "plastic", "BinghamPlastic"], "Mixture viscosity"),
+    "DriftPlasticCoeff": (0.001, "Viscosity coefficient (Pa·s)"),
+    "DriftPlasticExponent": (1.0, "Viscosity exponent"),
+    "DriftMuMax": (1.0, "Maximum viscosity (Pa·s)"),
+    "DriftBinghamCoeff": (1.0, "Yield stress coefficient (Pa)"),
+    "DriftBinghamExponent": (1.0, "Yield stress exponent"),
+    "DriftBinghamOffset": (0.0, "Yield stress offset"),
+    "DriftAlphaCorr": (1, "Volume fraction correctors"),
+    "DriftAlphaSubCycles": (1, "Volume fraction subcycles"),
+    "DriftLimiterIter": (7, "Limiter iterations"),
+    "DriftMulesCorr": (True, "Semi-implicit MULES"),
+    "DriftApplyPrevCorr": (False, "Reuse previous correction"),
+}
+
+
+def openCfdSettings(values):
+    """Validate active OpenCFD coefficients and supply defaults for older cases."""
+    result = {key: values.get(key, default[0] if isinstance(default, list) else default)
+              for key, (default, _) in OPENCFD_FIELDS.items()}
+    for key, (default, label) in OPENCFD_FIELDS.items():
+        value = result[key]
+        if isinstance(default, list) and value not in default:
+            raise ValueError(f"Unknown {label.lower()}.")
+        if type(default) is int and (type(value) is not int or value < 1):
+            raise ValueError(f"{label} must be a positive integer.")
+    if not 0 < result["DriftAlphaMax"] <= 1:
+        raise ValueError("Maximum solids fraction must be above 0 and at most 1.")
+    if result["DriftVelocityModel"] == "general":
+        if not values["DriftExponent"] < result["DriftA1"] < math.inf:
+            raise ValueError("Set a1 above a to keep the specified settling direction.")
+        if not 0 <= result["DriftResidualAlpha"] < result["DriftAlphaMax"]:
+            raise ValueError("Residual volume fraction must be nonnegative and below the maximum.")
+    if result["DriftViscosityModel"] != "slurry":
+        if not 0 < result["DriftMuMax"] < math.inf:
+            raise ValueError("Maximum viscosity must be positive.")
+        for key in ("DriftPlasticCoeff", "DriftPlasticExponent"):
+            if not 0 <= result[key] < math.inf:
+                raise ValueError("Plastic viscosity coefficients must be finite and nonnegative.")
+        if result["DriftViscosityModel"] == "BinghamPlastic":
+            if not (0 <= result["DriftBinghamCoeff"] < math.inf and
+                    0 <= result["DriftBinghamExponent"] < math.inf and math.isfinite(result["DriftBinghamOffset"])):
+                raise ValueError("Check the yield stress coefficient, exponent and offset.")
+    if not result["DriftMulesCorr"]:
+        result["DriftApplyPrevCorr"] = False
+    return result
 
 
 def addProperties(obj):
@@ -90,6 +145,9 @@ class CfdDriftFlux:
 
     def onDocumentRestored(self, obj):
         addProperties(obj)
+        kinds = {list: "Enumeration", float: "Float", int: "Integer", bool: "Bool"}
+        for name, (default, label) in OPENCFD_FIELDS.items():
+            CfdTools.addObjectProperty(obj, name, default, "App::Property" + kinds[type(default)], "OpenCFD", label)
         for name, description in (("SuspensionFluid", "Dispersed phase"), ("CarrierFluid", "Continuous phase")):
             CfdTools.addObjectProperty(obj, name, None, "App::PropertyLink", "Drift flux", description)
             obj.setEditorMode(name, 1)
@@ -179,6 +237,7 @@ class TaskPanelCfdDriftFlux:
         physics = CfdTools.getPhysicsModel(analysis)
         self.solver = CfdTools.getSolver(analysis)
         self.foundation = physics.SolverChoice == "incompressibleDriftFlux"
+        self.opencfd = physics.SolverChoice == "driftFluxFoam"
         self.steady = self.foundation and physics.Time == "Steady"
         self.form = form = FreeCADGui.PySideUic.loadUi(
             os.path.join(CfdTools.getModulePath(), "Gui", "TaskPanelDriftFlux.ui"))
@@ -213,6 +272,34 @@ class TaskPanelCfdDriftFlux:
                 widget.toggled.connect(self.updateUI)
             else:
                 widget.setValue(value)
+
+        self.openControls = {}
+        if self.opencfd:
+            for name, (default, label) in OPENCFD_FIELDS.items():
+                value = getattr(obj, name)
+                if isinstance(default, list):
+                    control = QtGui.QComboBox()
+                    control.addItems(default)
+                    control.setCurrentText(value)
+                    control.currentIndexChanged.connect(self.updateUI)
+                elif isinstance(default, bool):
+                    control = QtGui.QCheckBox()
+                    control.setChecked(value)
+                    control.toggled.connect(self.updateUI)
+                elif isinstance(default, int):
+                    control = QtGui.QSpinBox()
+                    control.setRange(1, 100000)
+                    control.setValue(value)
+                else:
+                    control = QtGui.QDoubleSpinBox()
+                    control.setDecimals(9)
+                    fraction = name in ("DriftAlphaMax", "DriftResidualAlpha")
+                    control.setRange(-1e6 if name == "DriftBinghamOffset" else 0, 1 if fraction else 1e9)
+                    control.setSingleStep(0.01 if fraction else 0.001 if name == "DriftPlasticCoeff" else 0.1)
+                    control.setValue(value)
+                control.setObjectName(name)
+                form.layout().addRow(label, control)
+                self.openControls[name] = control
 
         # Solver Job Control edits the same numerical properties.
         self.controls = {}
@@ -265,7 +352,29 @@ class TaskPanelCfdDriftFlux:
         packed = foundation_drift and form.settlingModel.currentText() == 'MichaelsBolger'
         form.packingLabel.setVisible(foundation_drift)
         form.packingFraction.setVisible(foundation_drift)
-        form.packingHelp.setVisible(foundation_drift)
+        form.packingHelp.setVisible(foundation_drift or self.opencfd)
+        if self.opencfd:
+            controls = self.openControls
+            general = controls["DriftVelocityModel"].currentText() == "general"
+            viscosity = controls["DriftViscosityModel"].currentText()
+            form.layout().labelForField(controls["DriftAlphaMax"]).setText(form.packingLabel.text())
+            for key, control in controls.items():
+                visible = True
+                if key in ("DriftA1", "DriftResidualAlpha"):
+                    visible = general
+                elif key.startswith("DriftPlastic") or key == "DriftMuMax":
+                    visible = viscosity != "slurry"
+                elif key.startswith("DriftBingham"):
+                    visible = viscosity == "BinghamPlastic"
+                elif key == "DriftApplyPrevCorr":
+                    visible = controls["DriftMulesCorr"].isChecked()
+                control.setVisible(visible)
+                form.layout().labelForField(control).setVisible(visible)
+            form.speedLabel.setText("Drift speed scale V0 (m/s)" if general else "Settling speed (m/s)")
+            help_text = ("General uses two exponential terms. Drift is zero at or below the residual fraction."
+                         if general else "Simple reduces settling speed as the suspension becomes denser.")
+            form.packingHelp.setText(help_text + " The maximum fraction sets the MULES transport bound. "
+                                     "Calibrate model coefficients for your suspension.")
         if foundation_drift:
             help_text = ("Michaels–Bolger slows settling to zero at the maximum fraction." if packed else
                          "Simple settling continues above the maximum fraction.")
@@ -294,6 +403,18 @@ class TaskPanelCfdDriftFlux:
         carrier = doc.getObject(form.carrierFluid.currentData())
         try:
             validateFluids(CfdTools.getMaterials(self.analysis), suspension, carrier)
+            options = {}
+            for name, control in self.openControls.items():
+                if control.isHidden():
+                    continue
+                if isinstance(control, QtGui.QComboBox):
+                    options[name] = control.currentText()
+                elif isinstance(control, QtGui.QCheckBox):
+                    options[name] = control.isChecked()
+                else:
+                    options[name] = control.value()
+            if self.opencfd:
+                openCfdSettings(dict(options, DriftExponent=form.driftExponent.value()))
         except ValueError as err:
             self.error.setText(str(err))
             return False
@@ -306,6 +427,8 @@ class TaskPanelCfdDriftFlux:
         try:
             self.obj.SuspensionFluid = suspension
             self.obj.CarrierFluid = carrier
+            for name, value in options.items():
+                CfdTools.storeIfChanged(self.obj, name, value)
             for name, field in FIELDS.items():
                 widget = getattr(form, field)
                 if widget.isHidden():

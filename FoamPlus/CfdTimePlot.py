@@ -55,7 +55,6 @@ class TimePlot:
         self.y_label = y_label
 
         self.updated = False
-        self.just_initialised = False
         self.times = []
         self.iterationStep = 1.0
         self.values = {}
@@ -90,16 +89,19 @@ class TimePlot:
         if (not self.transient and getattr(phys_model, 'SolverChoice', '') == 'incompressibleDriftFlux'
                 and drift.DriftSteadyMethod == 'SIMPLE' and solver_obj.DriftAlphaStep.Value > 0):
             self.iterationStep = solver_obj.DriftAlphaStep.getValueAs(Units.TimeSpan).Value
+        self.updated = False
+        self.times = []
         self.values = {}
         self.series_times = {}
         self.ax_lim = 100*solver_obj.TimeStep.getValueAs(Units.TimeSpan).Value if self.transient else 100
 
     def refresh(self):
-        if self.updated:
+        if self.updated and self.times:
             self.updated = False
             if self.fig is None:
                 self.fig = Plot.figure(FreeCAD.ActiveDocument.Name + ' : ' + self.title)
                 self.fig.destroyed.connect(self.figureClosed)
+                self.plot_bounds = self.fig.axes.get_position().frozen()
             ax = self.fig.axes
             ax.cla()
             ax.set_title(self.title)
@@ -107,35 +109,45 @@ class TimePlot:
             ax.set_xlabel("Time [{}]".format(time_unit) if self.transient else "Iteration")
             ax.set_ylabel(self.y_label)
 
-            last_values_min = 1e-2
-            for k in self.values:
-                if self.values[k]:
-                    values = self.values[k]
-                    times = self.series_times.get(k, self.times)
-                    x = times[:len(values)]
-                    if self.iterationStep != 1.0:
-                        x = [float(t) / self.iterationStep for t in x]
-                    ax.plot(x, values, label=k, linewidth=1)
-                    last_values_min = min(last_values_min, min(
-                        (x for x in values[1:-1] if x > 0 and math.isfinite(x)), default=last_values_min))
+            for index, (name, values) in enumerate(self.values.items()):
+                if not values:
+                    continue
+                times = self.series_times.get(name, self.times)
+                x = times[:len(values)]
+                if self.iterationStep != 1.0:
+                    x = [float(t) / self.iterationStep for t in x]
+                if self.is_logarithmic:
+                    # Zero has no logarithm. Keep exact zeros in the history and
+                    # leave a gap rather than drawing a fictitious residual.
+                    y = [v if v > 0 else math.nan for v in values]
+                    if not any(values):
+                        name += ' (zero)'
+                    style = ('-', '--', '-.', ':')[(index // 10) % 4]
+                    ax.plot(x, y, label=name, linewidth=1, linestyle=style,
+                            marker='.' if len(y) == 1 else None)
+                else:
+                    ax.plot(x, values, label=name, linewidth=1)
 
             ax.grid()
             if self.is_logarithmic:
                 ax.set_yscale('log')
-                # Decrease in increments of 10
-                ax.set_ylim([10**(math.floor(math.log10(last_values_min))), 1])
-
-            if self.just_initialised and len(self.times):
-                # Re-initialise based on the actual first time step taken, which may differ from the time step
-                # specified by the user
-                self.ax_lim = 100*self.times[0] if self.transient else 100
-                self.just_initialised = False
-
-            while float(self.times[-1]) / self.iterationStep > self.ax_lim:
-                # Increase scale by 10%
-                self.ax_lim *= 1.1
+                # Include spikes above unity and the latest point in the scale.
+                low, high = ax.get_ylim()
+                ax.set_ylim(min(low, 0.01), max(high, 1))
+                self.ax_lim = max(self.times[-1] / self.iterationStep * 1.05, 1e-12)
+            else:
+                self.ax_lim = max(self.ax_lim, self.times[-1] * 1.05)
             ax.set_xlim([0, self.ax_lim])
 
-            if len(self.times):
+            if self.is_logarithmic:
+                # Reserve room for region and species names outside the curves.
+                bounds = self.plot_bounds
+                rows = max(6, int(ax.bbox.height / (ax.figure.dpi * 0.19)))
+                legend = ax.legend(loc='center left', bbox_to_anchor=(1, 0.5),
+                                   ncol=max(1, math.ceil(len(self.values) / rows)),
+                                   fontsize='small', columnspacing=0.8, handlelength=1.6)
+                width = legend.get_window_extent().width / ax.figure.bbox.width
+                ax.set_position([bounds.x0, bounds.y0, max(0.3, bounds.width - width), bounds.height])
+            else:
                 ax.legend(loc='lower left')
-                self.fig.canvas.draw()
+            self.fig.canvas.draw()

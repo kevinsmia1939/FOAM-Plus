@@ -74,7 +74,10 @@ class CfdPreferencePage:
         ui_path = os.path.join(CfdTools.getModulePath(), 'Gui', "CfdPreferencePage.ui")
         self.form = FreeCADGui.PySideUic.loadUi(ui_path)
 
-        self.form.tb_choose_foam_dir.clicked.connect(self.chooseFoamDir)
+        self.form.tb_choose_foam_dir.clicked.connect(lambda: self.chooseFoamDir(self.form.le_foam_dir))
+        self.form.tb_choose_foundation_dir.clicked.connect(lambda: self.chooseFoamDir(self.form.le_foundation_dir))
+        self.form.le_foundation_dir.textChanged.connect(self.foamDirChanged)
+        self.form.defaultDistribution.currentIndexChanged.connect(self.foamDirChanged)
         self.form.le_foam_dir.textChanged.connect(self.foamDirChanged)
         self.form.tb_choose_paraview_path.clicked.connect(self.chooseParaviewPath)
         self.form.le_paraview_path.textChanged.connect(self.paraviewPathChanged)
@@ -110,7 +113,6 @@ class CfdPreferencePage:
         self.console_message = ""
 
         self.foam_dir = ""
-        self.initial_foam_dir = ""
 
         self.paraview_path = ""
         self.initial_paraview_path = ""
@@ -137,6 +139,9 @@ class CfdPreferencePage:
         QApplication.restoreOverrideCursor()
 
     def saveSettings(self):
+        prefs = FreeCAD.ParamGet(CfdTools.getPreferencesLocation())
+        for key, path in self.foamPaths().items():
+            prefs.SetString(key + "InstallationPath", path)
         CfdTools.setFoamDir(self.foam_dir)
         CfdTools.setParaviewPath(self.paraview_path)
         CfdTools.setGmshPath(self.gmsh_path)
@@ -150,9 +155,11 @@ class CfdPreferencePage:
         # Don't set the autodetected location, since the user might want to allow that to vary according
         # to WM_PROJECT_DIR setting
         prefs = CfdTools.getPreferencesLocation()
-        self.foam_dir = FreeCAD.ParamGet(prefs).GetString("InstallationPath", "")
-        self.initial_foam_dir = str(self.foam_dir)
-        self.form.le_foam_dir.setText(self.foam_dir)
+        paths, preferred = CfdTools.foamInstallations()
+        self.form.le_foam_dir.setText(paths["OpenCFD"])
+        self.form.le_foundation_dir.setText(paths["Foundation"])
+        self.form.defaultDistribution.setCurrentText(preferred)
+        self.foamDirChanged()
 
         self.paraview_path = CfdTools.getParaviewPath()
         self.initial_paraview_path = str(self.paraview_path)
@@ -187,31 +194,37 @@ class CfdPreferencePage:
         self.form.textEdit_Output.setText(self.console_message)
         self.form.textEdit_Output.moveCursor(QtGui.QTextCursor.End)
 
-    def foamDirChanged(self, text):
-        self.foam_dir = text
+    def foamPaths(self):
+        return {"OpenCFD": self.form.le_foam_dir.text().strip(),
+                "Foundation": self.form.le_foundation_dir.text().strip()}
+
+    def foamDirChanged(self, *_):
+        paths = self.foamPaths()
+        combo = self.form.defaultDistribution
+        available = [key for key, path in paths.items() if path]
+        combo.setEnabled(len(available) == 2)
+        if len(available) == 1 and combo.currentText() != available[0]:
+            combo.setCurrentText(available[0])
+            return
+        self.foam_dir = paths[combo.currentText()]
         if self.foam_dir and os.access(self.foam_dir, os.R_OK):
             self.setDownloadURLs()
 
     def testGetRuntime(self, disable_exception=True):
-        """ Set the foam dir temporarily and see if we can detect the runtime """
-        CfdTools.setFoamDir(self.foam_dir)
-        try:
-            runtime = CfdTools.getFoamRuntime()
-        except IOError as e:
-            runtime = None
-            if not disable_exception:
-                raise
-        CfdTools.setFoamDir(self.initial_foam_dir)
-        return runtime
+        with CfdTools.useFoamDirectory(self.foam_dir):
+            try:
+                return CfdTools.getFoamRuntime()
+            except IOError:
+                if not disable_exception:
+                    raise
+                return None
 
     def setDownloadURLs(self):
         if self.testGetRuntime() == "MinGW":
-            # Temporarily apply the foam dir selection
-            CfdTools.setFoamDir(self.foam_dir)
-            foam_ver = os.path.split(CfdTools.getFoamDir())[-1]
+            with CfdTools.useFoamDirectory(self.foam_dir):
+                foam_ver = os.path.split(CfdTools.getFoamDir())[-1]
             self.form.le_cfmesh_url.setText(CfdDependencyData.CFMESH_URL_MINGW.format(foam_ver))
             self.form.le_hisa_url.setText(CfdDependencyData.HISA_URL_MINGW.format(foam_ver))
-            CfdTools.setFoamDir(self.initial_foam_dir)
         else:
             self.form.le_cfmesh_url.setText(CfdDependencyData.CFMESH_URL)
             self.form.le_hisa_url.setText(CfdDependencyData.HISA_URL)
@@ -222,13 +235,12 @@ class CfdPreferencePage:
     def gmshPathChanged(self, text):
         self.gmsh_path = text
 
-    def chooseFoamDir(self):
+    def chooseFoamDir(self, field):
         d = QtGui.QFileDialog().getExistingDirectory(
-            None, translate("FilePicker", "Choose OpenFOAM directory"), self.foam_dir
+            None, translate("FilePicker", "Choose OpenFOAM directory"), field.text()
         )
         if d and os.access(d, os.R_OK):
-            self.foam_dir = os.path.normpath(d)
-        self.form.le_foam_dir.setText(self.foam_dir)
+            field.setText(os.path.normpath(d))
 
     def chooseParaviewPath(self):
         p, filter = QtGui.QFileDialog().getOpenFileName(
@@ -264,17 +276,17 @@ class CfdPreferencePage:
         self.form.le_output_dir.setText(self.output_dir)
 
     def runDependencyChecker(self):
-        # Temporarily apply the foam dir selection and paraview path selection
-        CfdTools.setFoamDir(self.foam_dir)
         CfdTools.setParaviewPath(self.paraview_path)
         CfdTools.setGmshPath(self.gmsh_path)
         QApplication.setOverrideCursor(Qt.WaitCursor)
-        self.consoleMessage("Checking dependencies...")
-        CfdTools.checkCfdDependencies(lambda msg:  (print(msg), self.consoleMessage(msg)))
-        CfdTools.setFoamDir(self.initial_foam_dir)
-        CfdTools.setParaviewPath(self.initial_paraview_path)
-        CfdTools.setGmshPath(self.initial_gmsh_path)
-        QApplication.restoreOverrideCursor()
+        try:
+            self.consoleMessage("Checking dependencies...")
+            with CfdTools.useFoamDirectory(self.foam_dir):
+                CfdTools.checkCfdDependencies(lambda msg: (print(msg), self.consoleMessage(msg)))
+        finally:
+            CfdTools.setParaviewPath(self.initial_paraview_path)
+            CfdTools.setGmshPath(self.initial_gmsh_path)
+            QApplication.restoreOverrideCursor()
 
     def showAdministratorWarningMessage(self):
         if platform.system() == "Windows":
@@ -334,8 +346,6 @@ class CfdPreferencePage:
 
         if self.createThread():
             self.thread.task = DOWNLOAD_CFMESH
-            # We are forced to apply the foam dir selection - reset when the task finishes
-            CfdTools.setFoamDir(self.foam_dir)
             self.thread.cfmesh_url = self.form.le_cfmesh_url.text()
             self.thread.start()
 
@@ -357,8 +367,6 @@ class CfdPreferencePage:
 
         if self.createThread():
             self.thread.task = DOWNLOAD_HISA
-            # We are forced to apply the foam dir selection - reset when the task finishes
-            CfdTools.setFoamDir(self.foam_dir)
             self.thread.hisa_url = self.form.le_hisa_url.text()
             self.thread.start()
 
@@ -374,7 +382,7 @@ class CfdPreferencePage:
             self.consoleMessage("Busy - please wait...", 'Error')
             return False
         else:
-            self.thread = CfdPreferencePageThread()
+            self.thread = CfdPreferencePageThread(self.foam_dir)
             self.thread.signals.error.connect(self.threadError)
             self.thread.signals.finished.connect(self.threadFinished)
             self.thread.signals.status.connect(self.threadStatus)
@@ -389,6 +397,10 @@ class CfdPreferencePage:
         self.consoleMessage("Download unsuccessful")
 
     def threadFinished(self, status):
+        with CfdTools.useFoamDirectory(self.thread.foam_dir):
+            self.finishDownload(status)
+
+    def finishDownload(self, status):
         if self.thread.task == DOWNLOAD_CFMESH:
             if status:
                 if CfdTools.getFoamRuntime() != "MinGW":
@@ -416,8 +428,6 @@ class CfdPreferencePage:
                                 stderr_hook=self.stderrFilter, linux_shell=True)
                 else:
                     self.consoleMessage("Install completed")
-            # Reset foam dir for now in case the user presses 'Cancel'
-            CfdTools.setFoamDir(self.initial_foam_dir)
         elif self.thread.task == DOWNLOAD_HISA:
             if status:
                 if CfdTools.getFoamRuntime() != "MinGW":
@@ -445,8 +455,6 @@ class CfdPreferencePage:
                                 stderr_hook=self.stderrFilter, linux_shell=True)
                 else:
                     self.consoleMessage("Install completed")
-            # Reset foam dir for now in case the user presses 'Cancel'
-            CfdTools.setFoamDir(self.initial_foam_dir)
         elif self.thread.task == DOWNLOAD_DOCKER:
             if status:
                 self.consoleMessage("Download completed")
@@ -489,7 +497,6 @@ class CfdPreferencePage:
 
     def downloadInstallDocker(self):
         # Set foam dir and output dir in preparation for using docker
-        CfdTools.setFoamDir(self.form.le_foam_dir.text())
         self.saveSettings()
         if self.createThread():
             self.thread.task = DOWNLOAD_DOCKER
@@ -505,8 +512,9 @@ class CfdPreferencePageSignals(QObject):
 
 class CfdPreferencePageThread(QThread):
     """ Worker thread to complete tasks in preference page """
-    def __init__(self):
+    def __init__(self, foam_dir):
         super(CfdPreferencePageThread, self).__init__()
+        self.foam_dir = foam_dir
         self.signals = CfdPreferencePageSignals()
         self.quit = False
         self.user_dir = None
@@ -518,6 +526,10 @@ class CfdPreferencePageThread(QThread):
         self.docker_url = None
 
     def run(self):
+        with CfdTools.useFoamDirectory(self.foam_dir):
+            self.runDownload()
+
+    def runDownload(self):
         self.quit = False
 
         try:

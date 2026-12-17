@@ -823,6 +823,12 @@ class CfdFluidBoundary:
             "Turbulence",
             QT_TRANSLATE_NOOP("App::Property", "Length scale of turbulent eddies"),
         )
+        addObjectProperty(obj, "FilterOutlet", False, "App::PropertyBool", "Volume fraction",
+                          "Restrict the fluids allowed to leave this outlet")
+        addObjectProperty(obj, "AllowParticleExit", True, "App::PropertyBool", "Volume fraction",
+                          "Allow MPPIC parcels to leave through the filtered outlet")
+        addObjectProperty(obj, "OutletFluids", [], "App::PropertyLinkList", "Volume fraction",
+                          "Fluid properties allowed through the outlet")
         addObjectProperty(
             obj,
             "VolumeFractions",

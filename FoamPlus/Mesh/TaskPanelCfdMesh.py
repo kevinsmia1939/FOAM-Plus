@@ -406,6 +406,9 @@ class TaskPanelCfdMesh:
 
         # Check for changes that require mesh re-write
         self.store()
+        script = os.path.join(CfdTools.getOutputPath(self.analysis_obj), self.mesh_obj.CaseName, "Allmesh")
+        if CfdTools.foamScriptChanged(script, self.analysis_obj):
+            self.analysis_obj.NeedsMeshRewrite = True
         if self.analysis_obj.NeedsMeshRewrite:
             if FreeCAD.GuiUp:
                 if QtGui.QMessageBox.question(

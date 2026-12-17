@@ -297,20 +297,37 @@ solvers
 %{%(physics/Time%)
 %:SteadyDrift PseudoSteady
 %:default
+%{%(solver/SolverName%)
+%:driftFluxFoam
+        nAlphaCorr      %(physics/DriftAlphaCorr%);
+        nAlphaSubCycles %(physics/DriftAlphaSubCycles%);
+%:default
         nAlphaCorr      1;
         nAlphaSubCycles 1;
+%}
 %}
 %{%(solver/SolverName%)
 %:driftFluxFoam
         nCorrectors 2;
         nSubCycles 1;
         MULES { nIter 3; globalBounds yes; }
+%{%(physics/DriftMulesCorr%)
+%:True
+        MULESCorr       yes;
+%:False
+        MULESCorr       no;
+%}
+%{%(physics/DriftApplyPrevCorr%)
+%:True
+        alphaApplyPrevCorr yes;
+%}
+        nLimiterIter    %(physics/DriftLimiterIter%);
 %:default
         #include "cAlpha"
-%}
 
         MULESCorr       yes;
         nLimiterIter    7;
+%}
 
         solver          smoothSolver;
         smoother        symGaussSeidel;

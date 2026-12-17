@@ -52,6 +52,10 @@ if (!(Get-Command -ErrorAction SilentlyContinue MPPICFoam))
 }
 
 %}
+%{%(selectiveOutlet%)
+%:True
+throw "Selective outlets require a POSIX OpenCFD installation with wmake."
+%}
 %{%(mppicCarrierForce%)
 %:True
 throw "MPPICFoam with carrier forcing requires the OpenCFD source and wmake in a Linux environment."

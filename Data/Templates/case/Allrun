@@ -126,6 +126,17 @@ runCommand python3 system/buildMppicCarrierSolver.py
 MPPIC_SOLVER="$PWD/system/mppicCarrierSolver/bin/MPPICFoam"
 
 %}
+%{%(selectiveOutlet%)
+%:True
+if command -v foamRun >/dev/null 2>&1
+then
+    echo "Selective outlets require OpenCFD." >&2
+    exit 1
+fi
+runCommand python3 system/FilteredDrift.py %(solver/SolverName%)
+export PATH="$PWD/system/filteredDrift/%(solver/SolverName%)/bin:$PATH"
+
+%}
 # Copy mesh from mesh case dir if available
 %{%(multiRegionUseSplitMeshRegions%)
 %:True

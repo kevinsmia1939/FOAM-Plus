@@ -138,6 +138,10 @@ class CfdCaseWriterFoam:
 
     def writeCase(self):
         """ writeCase() will collect case settings, and finally build a runnable case. """
+        with CfdTools.useFoamDirectory(CfdTools.getFoamDir(CfdTools.foamSolver(self.analysis_obj))):
+            self._writeCase()
+
+    def _writeCase(self):
         cfdMessage("Writing case to folder {}\n".format(self.working_dir))
         # Try to create the path
         try:
@@ -300,6 +304,8 @@ class CfdCaseWriterFoam:
             self.processFluidProperties()
         self.processRotorDisks()
         self.processBoundaryConditions()
+        filters = self.outletFilters()
+        self.settings['selectiveOutlet'] = bool(filters)
         self.settings['sharedWallHeatFluxPresent'] = (
             self.settings['solver']['SolverName'] in ('buoyantSimpleFoam', 'buoyantPimpleFoam', 'hisa', 'reactingFoam')
             and any(bc.get('BoundaryType') == 'wall' and bc.get('ThermalBoundaryType') == 'fixedGradient'
@@ -374,6 +380,14 @@ class CfdCaseWriterFoam:
             self.settings['solver']['Parallel'] and bool(self.settings['createPeriodics']))
 
         TemplateBuilder(self.case_folder, self.template_path, self.settings)
+        if filters:
+            from FoamPlus.Solve import FilteredDrift
+            case = Path(self.case_folder)
+            (case / 'system/FilteredDrift.py').write_bytes(Path(FilteredDrift.__file__).read_bytes())
+            (case / 'constant/outletFilters').write_text(
+                "FoamFile\n{\n    version 2.0;\n    format ascii;\n    class dictionary;\n"
+                "    object outletFilters;\n}\n" +
+                ''.join(f"{patch} {value};\n" for patch, value in filters.items()))
         if self.settings['automaticFill']:
             system = Path(self.case_folder) / 'system'
             (system / 'initialFill.py').write_bytes(Path(InitialFill.__file__).read_bytes())
@@ -624,6 +638,10 @@ class CfdCaseWriterFoam:
             gravity = [physics[k] for k in ('gx', 'gy', 'gz')]
             magnitude = math.hypot(*gravity)
             foundation = getattr(self.physics_model, 'SolverChoice', '') == 'incompressibleDriftFlux'
+            options = {}
+            if getattr(self.physics_model, 'SolverChoice', '') == 'driftFluxFoam' and drift is not None:
+                options = {key: getattr(drift, key) for key in CfdDriftFlux.OPENCFD_FIELDS}
+            physics.update(CfdDriftFlux.openCfdSettings(dict(options, DriftExponent=physics['DriftExponent'])))
             if foundation and not 0 < physics.get('DriftPackingFraction', 0.6) < 1:
                 raise ValueError("Maximum dispersed volume fraction must be between 0 and 1.")
             if foundation and physics.get('DriftSettlingModel') == 'MichaelsBolger':
@@ -664,8 +682,7 @@ class CfdCaseWriterFoam:
 
     def processSystemSettings(self):
         installation_path = CfdTools.getFoamDir()
-        issue = SolverSelection.installationIssue(getattr(self.physics_model, 'SolverChoice', 'Automatic'),
-                                                   installation_path)
+        issue = SolverSelection.installationIssue(CfdTools.foamSolver(self.analysis_obj), installation_path)
         if issue:
             raise ValueError(issue)
         if CfdTools.getFoamRuntime() == 'BlueCFD2':
@@ -979,6 +996,53 @@ class CfdCaseWriterFoam:
                 "Region '{}' has no valid Fluid/Solid role. "
                 "Choose its role in the Region-coupled interface panel.".format(part_obj.Label))
         return region_type
+
+    def outletFilters(self):
+        """Constrain phase fluxes or use native MPPIC particle rebound."""
+        solver = self.settings['solver'].get('SolverName')
+        if solver == 'MPPICFoam':
+            rebound = set()
+            for bc in self.bc_group:
+                if bc.BoundaryType != 'outlet' or not getattr(bc, 'FilterOutlet', False):
+                    continue
+                if bc.OutletFluids != self.material_objs:
+                    raise ValueError(f"Select the MPPIC carrier fluid for {bc.Label}.")
+                if not bc.AllowParticleExit:
+                    rebound.add(bc.Label)
+                    if bc.DefaultBoundary:
+                        rebound.add('defaultFaces')
+            self.settings['mppic']['FilterParticles'] = bool(rebound)
+            if rebound:
+                for name, patch in self.settings['boundaries'].items():
+                    patch['ParticleAction'] = ('rebound' if name in rebound or patch['BoundaryType'] == 'wall'
+                                               else 'escape' if patch['BoundaryType'] in ('inlet', 'outlet', 'open')
+                                               else 'none')
+            return {}
+        vof = solver == 'interFoam'
+        filters = {}
+        for bc in self.bc_group:
+            if bc.BoundaryType != 'outlet' or not getattr(bc, 'FilterOutlet', False):
+                continue
+            if not vof and self.physics_model.SolverChoice != 'driftFluxFoam':
+                raise ValueError(f"Disable the outlet filter on {bc.Label} or choose a supported OpenCFD solver.")
+            allowed = bc.OutletFluids
+            if not allowed or any(m not in self.material_objs for m in allowed):
+                raise ValueError(f"Choose at least one valid fluid to exit through {bc.Label}.")
+            if all(m in allowed for m in self.material_objs):
+                continue
+            if bc.DefaultBoundary:
+                raise ValueError("Assign the selective outlet to explicit faces instead of the default boundary.")
+            if vof:
+                if SolverSelection.legacyDistribution(CfdTools.getFoamDir()) != 'OpenCFD':
+                    raise ValueError("Selective interFoam outlets require OpenCFD.")
+                if self.settings['MovingMeshRegionsPresent'] or self.dynamic_mesh_refinement_obj:
+                    raise ValueError("Selective interFoam outlets require a static mesh.")
+            elif not self.settings['physics']['DriftMulesCorr'] or self.settings['physics']['DriftApplyPrevCorr']:
+                raise ValueError("Selective outlets require semi-implicit MULES with previous correction reuse off.")
+            if self.settings['system']['FoamRuntime'] not in ('Posix', 'PosixDocker', 'BashWSL', 'PosixPreloaded'):
+                raise ValueError("Selective outlets require a POSIX OpenCFD installation with wmake.")
+            filters[bc.Label] = int(self.material_objs[0] in allowed)
+        return filters
 
     def processBoundaryConditions(self):
         """ Compute any quantities required before case build """

@@ -160,6 +160,14 @@ def makeChtBoundaryTestCase():
 
 
 class SolverSelectionTest(unittest.TestCase):
+    def test_dynamic_mesh_command_group(self):
+        commands = FreeCADGui.listCommands()
+        self.assertIn("FoamPlus_GroupDynamicMeshRefinement", commands)
+        self.assertNotIn("CfdOF_GroupDynamicMeshRefinement", commands)
+        for prefix in ("FoamPlus_", "CfdOF_"):
+            self.assertIn(prefix + "DynamicMeshInterfaceRefinement", commands)
+            self.assertIn(prefix + "DynamicMeshShockRefinement", commands)
+
     def test_document_namespace(self):
         import zipfile
         from FoamPlus import CfdAnalysis as canonical
@@ -199,6 +207,36 @@ class SolverSelectionTest(unittest.TestCase):
         self.assertFalse(warnings)
         output(job, (prefix + "0.61\nExecutionTime = 2 s\n") * 2)
         self.assertEqual(len(warnings), 1)
+
+    def test_foam_installations(self):
+        from pathlib import Path
+        from unittest.mock import patch
+        from FoamPlus.Solve import SolverSelection
+        with tempfile.TemporaryDirectory() as root:
+            foundation = str(Path(root) / "OpenFOAM-14")
+            opencfd = str(Path(root) / "openfoam2606")
+            paths = {"InstallationPath": foundation}
+
+            class Preferences:
+                def GetString(self, key, fallback):
+                    return paths.get(key, fallback)
+
+            with patch.object(FreeCAD, "ParamGet", return_value=Preferences()), \
+                    patch.object(CfdTools, "docker_container", usedocker=False):
+                self.assertEqual(CfdTools.foamInstallations()[1], "Foundation")
+                self.assertEqual(CfdTools.getFoamDir("Automatic"), foundation)
+                paths.update(FoundationInstallationPath=foundation, OpenCFDInstallationPath=opencfd)
+                for name in SolverSelection.OPENCFD:
+                    self.assertEqual(CfdTools.getFoamDir(name), opencfd)
+                self.assertEqual(CfdTools.getFoamDir("simpleFoam"), foundation)
+                paths["InstallationPath"] = opencfd
+                for name in SolverSelection.FOUNDATION:
+                    self.assertEqual(CfdTools.getFoamDir(name), foundation)
+                with CfdTools.useFoamDirectory(foundation):
+                    self.assertEqual(CfdTools.getFoamDir(), foundation)
+                self.assertEqual(CfdTools.getFoamDir("Automatic"), opencfd)
+                paths["FoundationInstallationPath"] = ""
+                self.assertEqual(CfdTools.getFoamDir("interFoam"), opencfd)
 
     def test_foundation_modules(self):
         from pathlib import Path
@@ -307,9 +345,19 @@ class SolverSelectionTest(unittest.TestCase):
         self.assertTrue(setup.form.packingFraction.isHidden())
         self.assertTrue(setup.form.driftSteadyMethod.isHidden())
         self.assertFalse(setup.form.driftExponent.isHidden())
+        controls = setup.openControls
+        self.assertTrue(controls['DriftA1'].isHidden())
+        controls['DriftVelocityModel'].setCurrentText('general')
+        self.assertFalse(controls['DriftA1'].isHidden())
+        controls['DriftAlphaMax'].setValue(0.6)
+        controls['DriftViscosityModel'].setCurrentText('BinghamPlastic')
+        self.assertFalse(controls['DriftBinghamCoeff'].isHidden())
         setup.form.driftSpeed.setValue(0.008)
         setup.accept()
         self.assertEqual(drift.DriftSpeed, 0.008)
+        self.assertEqual(drift.DriftAlphaMax, 0.6)
+        self.assertEqual(drift.DriftVelocityModel, 'general')
+        self.assertEqual(drift.DriftViscosityModel, 'BinghamPlastic')
         self.assertTrue(drift.DriftGreen)
         self.assertFalse(particles.MppicEnabled)
         self.assertEqual(model.Phase, 'DriftFlux')
@@ -332,6 +380,62 @@ class DriftFluxTest(unittest.TestCase):
         writer.settings = dict(solver=dict(Parallel=False),
                                physics=dict(gx=0, gy=3, gz=-4, DriftSpeed=-0.01, DriftExponent=4))
         self.writer = writer
+
+    def test_mppic_outlet_filter(self):
+        from types import SimpleNamespace
+        writer = self.writer
+        writer.material_objs = [object()]
+        outlet = SimpleNamespace(Label='screen', BoundaryType='outlet', DefaultBoundary=False,
+                                 FilterOutlet=True, AllowParticleExit=False, OutletFluids=writer.material_objs)
+        writer.bc_group = [outlet]
+        boundaries = {name: dict(BoundaryType=kind) for name, kind in
+                      [('screen', 'outlet'), ('exit', 'outlet'), ('side', 'wall'), ('periodic', 'constraint')]}
+        writer.settings.update(solver=dict(SolverName='MPPICFoam'), mppic={}, boundaries=boundaries)
+        self.assertEqual(writer.outletFilters(), {})
+        self.assertTrue(writer.settings['mppic']['FilterParticles'])
+        self.assertEqual([patch['ParticleAction'] for patch in boundaries.values()],
+                         ['rebound', 'escape', 'rebound', 'none'])
+        outlet.AllowParticleExit = True
+        writer.outletFilters()
+        self.assertFalse(writer.settings['mppic']['FilterParticles'])
+
+    def test_vof_outlet_filter(self):
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        writer = self.writer
+        writer.settings.update(solver=dict(SolverName='interFoam'), system=dict(FoamRuntime='Posix'),
+                               MovingMeshRegionsPresent=False)
+        writer.bc_group = [SimpleNamespace(Label='exit', BoundaryType='outlet', DefaultBoundary=False,
+                                           FilterOutlet=True, OutletFluids=writer.material_objs[1:])]
+        with patch.object(CfdCaseWriterFoam.CfdTools, 'getFoamDir', return_value='/opt/openfoam2606'):
+            self.assertEqual(writer.outletFilters(), {'exit': 0})
+            writer.settings['MovingMeshRegionsPresent'] = True
+            with self.assertRaisesRegex(ValueError, 'static mesh'):
+                writer.outletFilters()
+        with patch.object(CfdCaseWriterFoam.CfdTools, 'getFoamDir', return_value='/opt/openfoam-foundation14'):
+            with self.assertRaisesRegex(ValueError, 'OpenCFD'):
+                writer.outletFilters()
+
+    def test_selective_outlet(self):
+        from types import SimpleNamespace
+        writer = self.writer
+        writer.physics_model.SolverChoice = 'driftFluxFoam'
+        writer.settings['system'] = dict(FoamRuntime='Posix')
+        writer.settings['physics'].update(DriftMulesCorr=True, DriftApplyPrevCorr=False)
+        sand, water = writer.material_objs
+        outlet = SimpleNamespace(Label='exit', BoundaryType='outlet', DefaultBoundary=False,
+                                 FilterOutlet=True, OutletFluids=[water])
+        writer.bc_group = [outlet]
+        self.assertEqual(writer.outletFilters(), {'exit': 0})
+        outlet.OutletFluids = [sand]
+        self.assertEqual(writer.outletFilters(), {'exit': 1})
+        outlet.OutletFluids = [sand, water]
+        self.assertEqual(writer.outletFilters(), {})
+        outlet.OutletFluids = []
+        with self.assertRaisesRegex(ValueError, 'at least one'):
+            writer.outletFilters()
+        outlet.FilterOutlet = False
+        self.assertEqual(writer.outletFilters(), {})
 
     def test_explicit_solver(self):
         self.writer.physics_model.SolverChoice = 'incompressibleDriftFlux'

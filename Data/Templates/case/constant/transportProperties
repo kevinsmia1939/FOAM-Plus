@@ -25,7 +25,23 @@ rho.carrier     [1 -3 0 0 0 0 0] %(fluidProperties/0/Density%);
 phases (%(fluidProperties/0/Name%) %(fluidProperties/1/Name%));
 %(fluidProperties/0/Name%)
 {
-    transportModel slurry;
+    transportModel %(physics/DriftViscosityModel%);
+    alphaMax %(physics/DriftAlphaMax%);
+%{%(physics/DriftViscosityModel%)
+%:plastic BinghamPlastic
+    %(physics/DriftViscosityModel%)Coeffs
+    {
+        coeff %(physics/DriftPlasticCoeff%);
+        exponent %(physics/DriftPlasticExponent%);
+        muMax %(physics/DriftMuMax%);
+%{%(physics/DriftViscosityModel%)
+%:BinghamPlastic
+        BinghamCoeff %(physics/DriftBinghamCoeff%);
+        BinghamExponent %(physics/DriftBinghamExponent%);
+        BinghamOffset %(physics/DriftBinghamOffset%);
+%}
+    }
+%}
     rho %(fluidProperties/0/Density%);
 }
 %(fluidProperties/1/Name%)
@@ -34,12 +50,18 @@ phases (%(fluidProperties/0/Name%) %(fluidProperties/1/Name%));
     nu %(fluidProperties/1/KinematicViscosity%);
     rho %(fluidProperties/1/Density%);
 }
-relativeVelocityModel simple;
-simpleCoeffs
+relativeVelocityModel %(physics/DriftVelocityModel%);
+%(physics/DriftVelocityModel%)Coeffs
 {
     V0 (%(physics/DriftV0%));
     a %(physics/DriftExponent%);
+%{%(physics/DriftVelocityModel%)
+%:general
+    a1 %(physics/DriftA1%);
+    residualAlpha %(physics/DriftResidualAlpha%);
+%:default
     residualAlpha 0;
+%}
 }
 %:interFoam
 phases

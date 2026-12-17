@@ -42,6 +42,8 @@ import math
 import importlib
 import types
 from datetime import timedelta
+from contextlib import contextmanager
+from contextvars import ContextVar
 import FreeCAD
 from FreeCAD import Units
 import Part
@@ -79,7 +81,10 @@ docker_container = None
 
 def registerCommand(name, command):
     """Use FoamPlus IDs in new macros while accepting previously recorded commands."""
-    FreeCADGui.addCommand("CfdOF_" + name, command)
+    # FreeCAD 27.1 can segfault while building keyboard preferences for a
+    # Python group without a toolbar action. Alias only executable commands.
+    if not hasattr(command, "GetCommands"):
+        FreeCADGui.addCommand("CfdOF_" + name, command)
     FreeCADGui.addCommand("FoamPlus_" + name, command)
 
 
@@ -620,27 +625,89 @@ def startPodmanMachine():
         if len(line)>0:
             print(line)
 
-def getFoamDir():
+def foamInstallations():
+    """Return both saved paths and the default, including single-path preferences."""
+    from FoamPlus.Solve import SolverSelection
+    prefs = FreeCAD.ParamGet(getPreferencesLocation())
+    paths = {key: prefs.GetString(key + "InstallationPath", "") for key in ("OpenCFD", "Foundation")}
+    default = prefs.GetString("InstallationPath", "")
+    if default and default not in paths.values():
+        paths[SolverSelection.legacyDistribution(default)] = default
+    preferred = "Foundation" if default and default == paths["Foundation"] else "OpenCFD"
+    return paths, preferred
+
+
+def foamSolver(analysis):
+    """Resolve the installation requirement before the case writer is constructed."""
+    if analysis is None:
+        return "Automatic"
+    physics = getPhysicsModel(analysis)
+    choice = getattr(physics, "SolverChoice", "Automatic")
+    if choice != "Automatic":
+        return choice
+    solver = getSolver(analysis)
+    if getattr(physics, "SRFModelEnabled", False):
+        return "SRFSimpleFoam"
+    if getattr(physics, "Flow", None) == "Reacting" or getattr(solver, "ReactingCaseTemplate", "").strip():
+        return "reactingFoam"
+    particles = getModelOfType(analysis, "CfdMppic") or solver
+    if getattr(particles, "MppicEnabled", False):
+        return "MPPICFoam"
+    return choice
+
+
+_foamDirectory = ContextVar("foamDirectory", default=None)
+
+
+@contextmanager
+def useFoamDirectory(directory):
+    """Keep nested runtime and path lookups local to a case or preference preview."""
+    token = _foamDirectory.set(directory)
+    try:
+        yield
+    finally:
+        _foamDirectory.reset(token)
+
+
+def getFoamDir(solver=None):
     global docker_container
-    if docker_container==None:
+    if docker_container is None:
         docker_container = DockerContainer()
     if docker_container.usedocker:
         return ""
 
-    prefs = getPreferencesLocation()
-    # Get OpenFOAM install path from parameters
-    installation_path = FreeCAD.ParamGet(prefs).GetString("InstallationPath", "")
-    # Ensure parameters exist for future editing
-    setFoamDir(installation_path)
-
-    # If not specified, try to detect from shell environment settings and defaults
+    installation_path = _foamDirectory.get()
+    if installation_path is None:
+        from FoamPlus.Solve import SolverSelection
+        if solver is None:
+            solver = foamSolver(getActiveAnalysis() if FreeCAD.ActiveDocument else None)
+        distribution = SolverSelection.distribution(solver)
+        prefs = FreeCAD.ParamGet(getPreferencesLocation())
+        installation_path = prefs.GetString("InstallationPath", "")
+        if distribution:
+            installation_path = prefs.GetString(distribution + "InstallationPath", "") or installation_path
+        elif solver in ("SRFSimpleFoam", "porousSimpleFoam", "hisa"):
+            # These executables have no foamRun translation in Allrun.
+            for path in (installation_path, prefs.GetString("OpenCFDInstallationPath", ""),
+                         prefs.GetString("FoundationInstallationPath", "")):
+                if path and glob.glob(os.path.join(path, "platforms", "*", "bin", solver)):
+                    installation_path = path
+                    break
     if not installation_path:
         installation_path = detectFoamDir()
+    return os.path.normpath(installation_path) if installation_path else installation_path
 
-    if installation_path:
-        installation_path = os.path.normpath(installation_path)
 
-    return installation_path
+def foamScriptChanged(script, analysis):
+    """Reuse the normal rewrite prompt when a generated script targets an old installation."""
+    directory = getFoamDir(foamSolver(analysis))
+    if not directory or not os.path.isfile(script):
+        return False
+    with open(script, encoding="utf-8", errors="replace") as stream:
+        for line in stream:
+            if line.startswith('FOAMDIR="'):
+                return line.strip() != f'FOAMDIR="{translatePath(directory)}"'
+    return False
 
 
 def getFoamRuntime():
@@ -664,12 +731,12 @@ def getFoamRuntime():
             runtime = 'MinGW'
         elif os.path.exists(os.path.join(installation_path, "Windows", "Scripts")):
             runtime = 'WindowsDocker'
-        elif os.path.exists(os.path.join(getFoamDir(), "etc", "bashrc")):
+        elif os.path.exists(os.path.join(installation_path, "etc", "bashrc")):
             runtime = 'BashWSL'
     else:
-        if not len(getFoamDir()):
+        if not installation_path:
             runtime = 'PosixPreloaded'
-        if os.path.exists(os.path.join(getFoamDir(), "etc", "bashrc")):
+        if os.path.exists(os.path.join(installation_path, "etc", "bashrc")):
             runtime = 'Posix'
 
     if not runtime:

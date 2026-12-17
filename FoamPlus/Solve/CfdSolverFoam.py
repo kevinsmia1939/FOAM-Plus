@@ -309,7 +309,7 @@ class CfdSolverFoam(object):
         )
 
         self.residual_plotter = TimePlot(
-            title="Simulation residuals", y_label="Residual", is_log=True
+            title="Simulation residuals", y_label="Initial residual", is_log=True
         )
         self.forces_plotters = {}
         self.force_coeffs_plotters = {}

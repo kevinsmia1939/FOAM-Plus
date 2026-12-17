@@ -2465,6 +2465,19 @@
          </layout>
         </widget>
        </item>
+       <item row="9" column="0">
+        <widget class="QGroupBox" name="outletFilter">
+         <property name="title"><string>Filter outlet — fluids allowed to exit</string></property>
+         <property name="checkable"><bool>true</bool></property>
+         <property name="checked"><bool>false</bool></property>
+         <layout class="QVBoxLayout" name="outletFilterLayout">
+          <item><widget class="QLabel" name="filterHelp">
+           <property name="wordWrap"><bool>true</bool></property>
+           <property name="text"><string>Unchecked fluids stay in the domain. Select both for unrestricted flow. Filtering requires OpenCFD driftFluxFoam sources, Python 3 and wmake.</string></property>
+          </widget></item>
+         </layout>
+        </widget>
+       </item>
        <item row="5" column="0">
         <widget class="QFrame" name="volumeFractionsFrame">
          <property name="frameShape">
@@ -2543,6 +2556,7 @@
       <zorder>basicFrame</zorder>
       <zorder>turbulenceFrame</zorder>
       <zorder>volumeFractionsFrame</zorder>
+      <zorder>outletFilter</zorder>
       <zorder>faceSelectWidget</zorder>
       <zorder>thermalFrame</zorder>
       <zorder>label_10</zorder>

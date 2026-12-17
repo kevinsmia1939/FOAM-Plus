@@ -111,6 +111,10 @@ class CfdMeshTools:
         self.progressCallback = None
 
     def writeMesh(self):
+        with CfdTools.useFoamDirectory(CfdTools.getFoamDir(CfdTools.foamSolver(self.analysis))):
+            self._writeMesh()
+
+    def _writeMesh(self):
         self.setupMeshCaseDir()
         CfdTools.cfdMessage("Exporting mesh refinement data ...\n")
         if self.progressCallback:

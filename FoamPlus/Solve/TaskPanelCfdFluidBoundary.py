@@ -38,7 +38,7 @@ if FreeCAD.GuiUp:
 from FoamPlus import CfdTools
 from FoamPlus.CfdTools import getQuantity, setQuantity, indexOrDefault, storeIfChanged
 from FoamPlus import CfdFaceSelectWidget
-from FoamPlus.Solve import CfdFluidBoundary
+from FoamPlus.Solve import CfdFluidBoundary, CfdMppic, SolverSelection
 from FoamPlus.Solve.ReactingFlow import FEEDS
 from FoamPlus.Solve.VelocityExpression import compileVelocityExpression, VELOCITY_EXPRESSION_SUBTYPES
 
@@ -70,6 +70,30 @@ class TaskPanelCfdFluidBoundary:
 
         ui_path = os.path.join(CfdTools.getModulePath(), 'Gui', "TaskPanelCfdFluidBoundary.ui")
         self.form = FreeCADGui.PySideUic.loadUi(ui_path)
+
+        particles = CfdMppic.getMppicObject(self.analysis_obj)
+        self.particleOutlet = physics_model.SolverChoice == 'MPPICFoam' or getattr(particles, 'MppicEnabled', False)
+        self.vofOutlet = (physics_model.Phase == 'FreeSurface' and len(material_objs) == 2 and
+                          SolverSelection.legacyDistribution(CfdTools.getFoamDir()) == 'OpenCFD')
+        self.outletChecks = []
+        self.form.outletFilter.setChecked(obj.FilterOutlet)
+        for material in material_objs:
+            check = QtGui.QCheckBox(material.Label)
+            check.setChecked(material in obj.OutletFluids if obj.FilterOutlet else True)
+            if self.particleOutlet:
+                check.setChecked(True)
+                check.setEnabled(False)
+            self.form.outletFilter.layout().addWidget(check)
+            self.outletChecks.append((material, check))
+
+        if self.particleOutlet:
+            self.allowParticles = QtGui.QCheckBox("MPPIC particles")
+            self.allowParticles.setChecked(not obj.FilterOutlet or obj.AllowParticleExit)
+            self.form.outletFilter.layout().addWidget(self.allowParticles)
+            self.form.filterHelp.setText("The carrier always passes. Uncheck particles to rebound them at this outlet.")
+        elif self.vofOutlet:
+            self.form.filterHelp.setText("Select the phases allowed to leave. Filtering requires a static mesh, "
+                                         "OpenCFD interFoam sources, Python 3 and wmake.")
 
         for key, (label, _) in FEEDS.items():
             self.form.comboReactingFeed.addItem(label, key)
@@ -377,6 +401,13 @@ class TaskPanelCfdFluidBoundary:
         self.form.comboReactingFeed.setVisible(show_reacting_feed)
 
         alpha_enabled = CfdFluidBoundary.BOUNDARY_UI[type_index][subtype_index][4]
+        outlet = CfdFluidBoundary.BOUNDARY_TYPES[type_index] == 'outlet'
+        self.form.outletFilter.setVisible(outlet and (self.physics_model.SolverChoice == 'driftFluxFoam'
+                                                        or self.particleOutlet or self.vofOutlet or self.obj.FilterOutlet))
+        self.form.label_8.setText("Backflow volume fraction" if outlet else "Inflow volume fraction")
+        self.form.volumeFractionsFrame.setToolTip(
+            "Applies only when flow enters through the outlet. A zero value does not retain particles."
+            if outlet else "Volume fraction of the selected fluid entering the domain.")
         self.form.volumeFractionsFrame.setVisible(alpha_enabled and len(self.material_objs) > 1)
         if getattr(self.obj, 'SolidBoundary', False):
             self.form.basicFrame.setVisible(False)
@@ -550,6 +581,14 @@ class TaskPanelCfdFluidBoundary:
         self.alphas[self.form.comboFluid.currentText()] = getQuantity(self.form.inputVolumeFraction)
 
     def accept(self):
+        filtering = self.obj.BoundaryType == 'outlet' and self.form.outletFilter.isChecked()
+        allowed = [m for m, check in self.outletChecks if check.isChecked()]
+        if filtering and not allowed:
+            CfdTools.cfdErrorBox("Select at least one fluid to exit or use a wall to block all flow.")
+            return False
+        if filtering and not (self.particleOutlet or self.vofOutlet or self.physics_model.SolverChoice == 'driftFluxFoam'):
+            CfdTools.cfdErrorBox("Choose a supported OpenCFD solver or turn off the outlet filter.")
+            return False
         supports_formula = self.obj.BoundarySubType in VELOCITY_EXPRESSION_SUBTYPES
         formula = self.form.inputVelocityExpression.text().strip()
         if supports_formula and formula:
@@ -671,6 +710,13 @@ class TaskPanelCfdFluidBoundary:
 
         # Multiphase
         storeIfChanged(self.obj, 'VolumeFractions', self.alphas)
+        storeIfChanged(self.obj, 'FilterOutlet', filtering)
+        storeIfChanged(self.obj, 'AllowParticleExit', not (filtering and self.particleOutlet)
+                       or self.allowParticles.isChecked())
+        selected = allowed if filtering else []
+        if self.obj.OutletFluids != selected:
+            links = ", ".join(f"App.ActiveDocument.{fluid.Name}" for fluid in selected)
+            FreeCADGui.doCommand(f"App.ActiveDocument.{self.obj.Name}.OutletFluids = [{links}]")
 
         # Porous
         storeIfChanged(self.obj, 'PorousBaffleMethod',

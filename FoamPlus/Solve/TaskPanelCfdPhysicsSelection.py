@@ -51,7 +51,6 @@ class TaskPanelCfdPhysicsSelection:
         self.obj = obj
         self.form = FreeCADGui.PySideUic.loadUi(os.path.join(CfdTools.getModulePath(), 'Gui', "TaskPanelPhysics.ui"))
 
-        self.foamDir = CfdTools.getFoamDir()
         self._applyingSolver = True
         for name in SolverSelection.PRESETS:
             self.form.solverComboBox.addItem(SolverSelection.label(name), name)
@@ -170,9 +169,12 @@ class TaskPanelCfdPhysicsSelection:
                 form.viscousCheckBox.setChecked(True)
                 form.radioButtonLaminar.setChecked(True)
         hint = preset.hint if preset else 'FOAM-Plus selects the solver from your physics and analysis objects.'
-        issue = SolverSelection.installationIssue(name, self.foamDir)
+        directory = CfdTools.getFoamDir(name)
+        issue = SolverSelection.installationIssue(name, directory)
         if issue:
             hint = (hint + ' ' + issue).strip()
+        elif directory:
+            hint = (hint + "\nOpenFOAM directory: " + directory).strip()
         self.solverHint = hint
         form.solverHint.setText(hint)
         form.solverHint.setVisible(bool(hint))

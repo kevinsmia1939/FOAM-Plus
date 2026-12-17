@@ -319,8 +319,12 @@ class TaskPanelCfdSolverControl:
             elif name == 'driftFluxFoam':
                 name = 'driftFluxFoam / incompressibleDriftFlux'
             self.form.labelOpenFoamSolver.setText(f"OpenFOAM solver: {name}")
-            self.form.labelOpenFoamSolver.setToolTip("Logical solver selected by FOAM-Plus. "
-                                                   "Foundation may launch an equivalent solver module.")
+            solver = CfdTools.foamSolver(self.analysis_object)
+            directory = CfdTools.getFoamDir(solver)
+            issue = SolverSelection.installationIssue(solver, directory)
+            self.form.labelOpenFoamSolver.setToolTip(issue or directory or "OpenFOAM system environment")
+            if issue:
+                self.form.labelOpenFoamSolver.setText(issue)
 
     def updateUI(self):
         solverDirectory = os.path.join(self.working_dir, self.solver_object.InputCaseName)
@@ -359,8 +363,19 @@ class TaskPanelCfdSolverControl:
         self.Timer.stop()
         self.store()
 
+    def checkInstallation(self):
+        choice = CfdTools.foamSolver(self.analysis_object)
+        directory = CfdTools.getFoamDir(choice)
+        issue = SolverSelection.installationIssue(choice, directory)
+        if issue:
+            self.consoleMessage(issue, 'Error')
+            return False
+        return True
+
     def write_input_file_handler(self):
         self.Start = time.time()
+        if not self.checkInstallation():
+            return
         FreeCADGui.doCommand("from FoamPlus.Solve import CfdCaseWriterFoam")
         from FoamPlus.Solve import CfdCaseWriterFoam
         import importlib
@@ -399,7 +414,19 @@ class TaskPanelCfdSolverControl:
 
     def runSolverProcess(self):
         self.Start = time.time()
+        if not self.checkInstallation():
+            return
         self.store()
+
+        script = os.path.join(self.working_dir, self.solver_object.InputCaseName, "Allrun")
+        if CfdTools.foamScriptChanged(script, self.analysis_object):
+            self.analysis_object.NeedsCaseRewrite = True
+        if self.analysis_object.NeedsMeshRerun:
+            for mesh in CfdTools.getMeshObjects(self.analysis_object):
+                script = os.path.join(self.working_dir, mesh.CaseName, "Allmesh")
+                if CfdTools.foamScriptChanged(script, self.analysis_object):
+                    self.analysis_object.NeedsMeshRewrite = True
+                    break
 
         # Check for changes that require remesh
         if FreeCAD.GuiUp and (
@@ -485,8 +512,11 @@ class TaskPanelCfdSolverControl:
         self.solver_object.Proxy.solver_process = CfdConsoleProcess(finished_hook=self.solverFinished,
                                                                     stdout_hook=self.gotOutputLines,
                                                                     stderr_hook=self.gotErrorLines)
-        self.driftLimit = (self.driftSettings.DriftPackingFraction
-                           if self.physics_object.SolverChoice == 'incompressibleDriftFlux' else None)
+        self.driftLimit = None
+        if self.physics_object.SolverChoice == 'incompressibleDriftFlux':
+            self.driftLimit = self.driftSettings.DriftPackingFraction
+        elif self.physics_object.SolverChoice == 'driftFluxFoam':
+            self.driftLimit = getattr(self.driftSettings, 'DriftAlphaMax', 1.0)
         self.driftWarningShown = False
         self.pendingPeak = None
         self.form.driftPeak.hide()
@@ -591,17 +621,12 @@ class TaskPanelCfdSolverControl:
 
     def openResidualPlot(self):
         plotter = self.solver_object.Proxy.residual_plotter
-        if (not plotter.values.get('Particle packing alpha') and
-                self.solver_object.Proxy.solver_process.state() != QtCore.QProcess.ProcessState.Running):
+        if self.solver_object.Proxy.solver_process.state() != QtCore.QProcess.ProcessState.Running:
             case_path = os.path.join(self.working_dir, self.solver_object.InputCaseName)
             try:
-                with open(os.path.join(case_path, 'log.MPPICFoam'), encoding='utf-8', errors='replace') as log:
-                    text = log.read()
-            except OSError:
-                pass
-            else:
-                self.solver_runner.initResiduals()
-                self.solver_runner.processResidualOutput(text)
+                self.solver_runner.loadResidualLog(case_path)
+            except OSError as err:
+                self.consoleMessage(f"Cannot read solver log: {err}", 'Error')
         if not plotter.times or not any(plotter.values.values()):
             self.consoleMessage("No residual data available to plot", 'Error')
             return

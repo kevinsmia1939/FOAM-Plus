@@ -50,12 +50,28 @@ FOUNDATION = {'incompressibleFluid', 'fluid', 'incompressibleVoF', 'incompressib
               'incompressibleDriftFlux', 'foamMultiRun'}
 
 
-def label(name):
+def distribution(name):
     if name in FOUNDATION:
-        return name + ' (Foundation)'
+        return "Foundation"
     if name in OPENCFD:
-        return name + ' (OpenCFD)'
-    return name
+        return "OpenCFD"
+    return ""
+
+
+def legacyDistribution(directory):
+    """Classify a pre-existing single installation without changing preferences."""
+    path = Path(directory)
+    if directory and (any((path / "platforms").glob("*/bin/foamRun"))
+                      or "foundation" in path.name.lower()
+                      or (path.name.startswith("OpenFOAM-") and path.name[9:].isdigit()
+                          and len(path.name[9:]) <= 2)):
+        return "Foundation"
+    return "OpenCFD"
+
+
+def label(name):
+    family = distribution(name)
+    return f"{name} ({family})" if family else name
 
 
 def installationIssue(name, directory):
@@ -75,6 +91,8 @@ def installationIssue(name, directory):
                             for suffix in ('.so', 'Solver.so', '.dylib', 'Solver.dylib'))
         if not available and any(platforms.glob('*/bin/blockMesh')):
             return f"Select a Foundation installation providing {name} in FOAM-Plus preferences."
-    elif name in OPENCFD and any(platforms.glob('*/bin/foamRun')):
+    elif name in OPENCFD and (any(platforms.glob('*/bin/foamRun')) or
+                              (any(platforms.glob('*/bin/blockMesh')) and
+                               not any(platforms.glob(f'*/bin/{name}')))):
         return f"Select an OpenCFD installation for {name} in FOAM-Plus preferences."
     return ''

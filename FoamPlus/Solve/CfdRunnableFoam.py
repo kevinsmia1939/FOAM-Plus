@@ -37,6 +37,7 @@ from PySide.QtCore import QObject, Signal
 from collections import OrderedDict
 
 from FoamPlus.CfdTimePlot import TimePlot
+from FoamPlus.Solve.Residuals import ResidualHistory, savedResiduals
 
 
 class CfdRunnable(QObject, object):
@@ -107,28 +108,7 @@ class CfdRunnableFoam(CfdRunnable):
                         self.solver.Proxy.probes_plotters[rf.Label].y_label = rf.SampleFieldName
 
     def initResiduals(self):
-        self.UxResiduals = []
-        self.UyResiduals = []
-        self.UzResiduals = []
-        self.pResiduals = []
-        self.cloudAlphaResiduals = []
-        self.cloudAlphaTimes = []
-        self.rhoResiduals = []
-        self.EResiduals = []
-        self.kResiduals = []
-        self.epsilonResiduals = []
-        self.omegaResiduals = []
-        self.nuTildaResiduals = []
-        self.gammaIntResiduals = []
-        self.ReThetatResiduals = []
-
-        self.time = []
-        self.niter = 0
-        self.latest_time = 0
-        self.prev_time = 0
-        self.latest_outer_iter = 0
-        self.prev_num_outer_iters = 0
-
+        self.residuals = ResidualHistory()
         self.solver.Proxy.residual_plotter.reInitialise(self.analysis)
 
     def initMonitors(self):
@@ -180,115 +160,26 @@ class CfdRunnableFoam(CfdRunnable):
         self.initResiduals()
         self.initMonitors()
 
-        # Environment is sourced in run script, so no need to include in run command
-        if CfdTools.getFoamRuntime() == "MinGW" or CfdTools.getFoamRuntime().startswith('BlueCFD'):
-            cmd = CfdTools.makeRunCommand('Allrun.bat', case_dir, source_env=False)
-        else:
-            cmd = CfdTools.makeRunCommand('./Allrun', case_dir, source_env=False)
-
-        return cmd
+        # Allrun sources the environment written for this analysis.
+        with CfdTools.useFoamDirectory(CfdTools.getFoamDir(CfdTools.foamSolver(self.analysis))):
+            runtime = CfdTools.getFoamRuntime()
+            script = 'Allrun.bat' if runtime == "MinGW" or runtime.startswith('BlueCFD') else './Allrun'
+            return CfdTools.makeRunCommand(script, case_dir, source_env=False)
 
     def processResidualOutput(self, text):
-        prev_niter = self.niter
-        previous_residual_count = sum(map(len, (self.UxResiduals, self.UyResiduals, self.UzResiduals,
-                                              self.pResiduals, self.cloudAlphaResiduals)))
-        for line in text.splitlines():
-            line = line.strip()
-            split = line.split()
-            # foamMultiRun prefixes solver residual lines with the region name.
-            if split[2:4] == ["Solving", "for"]:
-                split = split[1:]
+        if self.residuals.read(text.splitlines()):
+            self.updateResidualPlot()
 
-            # Only record the first residual per outer iteration
-            if line.startswith(u"Time = "):
-                try:
-                    time_val = float(line[len("Time = "):].rstrip("s"))
-                except ValueError:
-                    pass
-                else:
-                    self.prev_time = self.latest_time
-                    self.latest_time = time_val
-                    self.prev_num_outer_iters = self.latest_outer_iter
-                    if self.latest_time > 0:
-                        # Don't keep spurious time zero
-                        self.latest_outer_iter = 0
-                        self.niter += 1
-                    self.in_forces_section = None
-                    self.in_forcecoeffs_section = None
+    def updateResidualPlot(self):
+        history = self.residuals
+        self.solver.Proxy.residual_plotter.updateValues(
+            history.times, history.values, series_times=history.series_times)
 
-            if line.find(u"PIMPLE: iteration ") >= 0 or line.find(u"pseudoTime: iteration ") >= 0:
-                self.latest_outer_iter += 1
-                # Don't increment counter on first outer iter as this was already done with time
-                if self.latest_outer_iter > 1:
-                    self.niter += 1
-
-            # Add a point to the time axis for each outer iteration
-            if self.niter > len(self.time):
-                self.time.append(self.latest_time)
-                if self.latest_outer_iter > 0:
-                    # Outer-iteration case
-                    # Create virtual times to space the residuals of the outer iterations nicely on the time graph
-                    self.prev_num_outer_iters = max(self.prev_num_outer_iters, self.latest_outer_iter)
-                    for i in range(self.latest_outer_iter):
-                        self.time[-(self.latest_outer_iter-i)] = self.prev_time + (
-                            self.latest_time-self.prev_time)*((i+1)/self.prev_num_outer_iters)
-
-            if ("Ux," in split or "U.carrierx," in split) and self.niter > len(self.UxResiduals):
-                self.UxResiduals.append(float(split[7].split(',')[0]))
-            if ("Uy," in split or "U.carriery," in split) and self.niter > len(self.UyResiduals):
-                self.UyResiduals.append(float(split[7].split(',')[0]))
-            if ("Uz," in split or "U.carrierz," in split) and self.niter > len(self.UzResiduals):
-                self.UzResiduals.append(float(split[7].split(',')[0]))
-            if ("kinematicCloud:alpha," in split and self.niter and
-                    (not self.cloudAlphaTimes or self.cloudAlphaTimes[-1] != self.latest_time)):
-                # Packing is solved once per timestep, before the carrier PIMPLE iterations.
-                self.cloudAlphaTimes.append(self.latest_time)
-                self.cloudAlphaResiduals.append(float(split[7].split(',')[0]))
-            if "p," in split and self.niter > len(self.pResiduals):
-                self.pResiduals.append(float(split[7].split(',')[0]))
-            if "p_rgh," in split and self.niter > len(self.pResiduals):
-                self.pResiduals.append(float(split[7].split(',')[0]))
-            if "h," in split and self.niter > len(self.EResiduals):
-                self.EResiduals.append(float(split[7].split(',')[0]))
-            # HiSA coupled residuals
-            if "Residual:" in split and self.niter > len(self.rhoResiduals):
-                self.rhoResiduals.append(float(split[4]))
-                self.UxResiduals.append(float(split[5].lstrip('(')))
-                self.UyResiduals.append(float(split[6]))
-                self.UzResiduals.append(float(split[7].rstrip(')')))
-                self.EResiduals.append(float(split[8]))
-            if "k," in split and self.niter > len(self.kResiduals):
-                self.kResiduals.append(float(split[7].split(',')[0]))
-            if "epsilon," in split and self.niter > len(self.epsilonResiduals):
-                self.epsilonResiduals.append(float(split[7].split(',')[0]))
-            if "omega," in split and self.niter > len(self.omegaResiduals):
-                self.omegaResiduals.append(float(split[7].split(',')[0]))
-            if "nuTilda," in split and self.niter > len(self.nuTildaResiduals):
-                self.nuTildaResiduals.append(float(split[7].split(',')[0]))
-            if "gammaInt," in split and self.niter > len(self.gammaIntResiduals):
-                self.gammaIntResiduals.append(float(split[7].split(',')[0]))
-            if "ReThetat," in split and self.niter > len(self.ReThetatResiduals):
-                self.ReThetatResiduals.append(float(split[7].split(',')[0]))
-
-        # Update plots
-        has_new_residuals = previous_residual_count != sum(map(len, (
-            self.UxResiduals, self.UyResiduals, self.UzResiduals, self.pResiduals, self.cloudAlphaResiduals)))
-        if self.niter and (self.niter > prev_niter or has_new_residuals):
-            self.solver.Proxy.residual_plotter.updateValues(self.time, OrderedDict([
-                ('$\\rho$', self.rhoResiduals),
-                ('$U_x$', self.UxResiduals),
-                ('$U_y$', self.UyResiduals),
-                ('$U_z$', self.UzResiduals),
-                ('$p$', self.pResiduals),
-                ('Particle packing alpha', self.cloudAlphaResiduals),
-                ('$E$', self.EResiduals),
-                ('$k$', self.kResiduals),
-                ('$\\epsilon$', self.epsilonResiduals),
-                ('$\\tilde{\\nu}$', self.nuTildaResiduals),
-                ('$\\omega$', self.omegaResiduals),
-                ('$\\gamma$', self.gammaIntResiduals),
-                ('$Re_{\\theta}$', self.ReThetatResiduals)]),
-                series_times={'Particle packing alpha': self.cloudAlphaTimes})
+    def loadResidualLog(self, case):
+        history = savedResiduals(case)
+        if history is not None:
+            self.residuals = history
+            self.updateResidualPlot()
 
     def processOutput(self, text):
         self.processResidualOutput(text)
