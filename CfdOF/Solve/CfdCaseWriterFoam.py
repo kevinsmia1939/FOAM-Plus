@@ -37,7 +37,7 @@ from CfdOF.TemplateBuilder import TemplateBuilder
 from CfdOF.CfdTools import cfdMessage
 from CfdOF.Mesh import CfdMeshTools
 from CfdOF.Mesh import CfdDynamicMeshRefinement
-from CfdOF.Solve import CfdMppic, InitialFill, ReactingFlow, SolverSelection
+from CfdOF.Solve import CfdDriftFlux, CfdMppic, InitialFill, ReactingFlow, SolverSelection
 from CfdOF.Solve.CfdSolidMaterial import CfdSolidMaterial
 from CfdOF.Solve.VelocityExpression import (
     compileVelocityExpression, legacySineExpression, VELOCITY_EXPRESSION_SUBTYPES,
@@ -608,8 +608,11 @@ class CfdCaseWriterFoam:
         solver_settings['SolverName'] = self.getSolverName()
         if solver_settings['SolverName'] == 'driftFluxFoam':
             physics = self.settings['physics']
+            drift = CfdDriftFlux.getDriftFluxObject(getattr(self, 'analysis_obj', None))
+            if drift is not None:
+                physics.update({name: getattr(drift, name) for name in CfdDriftFlux.FIELDS})
             if self.physics_model.Time == 'Steady':
-                simple = self.physics_model.DriftSteadyMethod == 'SIMPLE'
+                simple = (drift or self.physics_model).DriftSteadyMethod == 'SIMPLE'
                 controls = ('DriftAlphaStep',) if simple else ('PseudoMaxDeltaT', 'PseudoMaxCo')
                 for key in (*controls, 'MaxIterations', 'SteadyWriteInterval'):
                     if not math.isfinite(solver_settings[key]) or solver_settings[key] <= 0:

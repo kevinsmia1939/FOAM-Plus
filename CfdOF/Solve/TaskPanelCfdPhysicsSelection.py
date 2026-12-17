@@ -34,7 +34,7 @@ if FreeCAD.GuiUp:
     import FreeCADGui
     from CfdOF.PreviewShapes import DirectionPreview, inputVector, previewCentre
 from CfdOF import CfdTools
-from CfdOF.Solve import CfdMppic, SolverSelection
+from CfdOF.Solve import CfdDriftFlux, CfdMppic, SolverSelection
 from CfdOF.CfdTools import getQuantity, setQuantity, storeIfChanged
 
 
@@ -52,9 +52,6 @@ class TaskPanelCfdPhysicsSelection:
         self.form = FreeCADGui.PySideUic.loadUi(os.path.join(CfdTools.getModulePath(), 'Gui', "TaskPanelPhysics.ui"))
 
         self.foamDir = CfdTools.getFoamDir()
-        self.form.driftSteadyMethod.addItems(obj.getEnumerationsOfProperty("DriftSteadyMethod"))
-        self.form.driftSteadyMethod.setCurrentText(obj.DriftSteadyMethod)
-        self.form.driftSteadyMethod.currentIndexChanged.connect(self.updateUI)
         self._applyingSolver = True
         for name in SolverSelection.PRESETS:
             self.form.solverComboBox.addItem(SolverSelection.label(name), name)
@@ -102,22 +99,6 @@ class TaskPanelCfdPhysicsSelection:
         elif self.obj.Time == 'Transient':
             self.form.radioButtonTransient.toggle()
 
-        self.form.greenPacking.setChecked(self.obj.DriftGreen)
-        self.form.greenPacking.toggled.connect(self.updateUI)
-        self.form.gelFraction.setValue(self.obj.DriftGelFraction)
-        self.form.sigma0.setValue(self.obj.DriftSigma0)
-        self.form.greenExponent.setValue(self.obj.DriftGreenExponent)
-        self.form.settlingModel.addItems(self.obj.getEnumerationsOfProperty("DriftSettlingModel"))
-        self.form.settlingModel.setCurrentText(self.obj.DriftSettlingModel)
-        self.form.settlingModel.currentIndexChanged.connect(self.updateUI)
-        self.form.packingFraction.setValue(self.obj.DriftPackingFraction)
-        analysis = CfdTools.getParentAnalysisObject(self.obj)
-        fluids = CfdTools.getMaterials(analysis) if analysis else []
-        if fluids and fluids[0].Label.lower() == 'sand':
-            self.form.packingLabel.setText('Maximum sand fraction')
-        self.form.packingExponent.setValue(self.obj.DriftPackingExponent)
-        self.form.driftSpeed.setValue(self.obj.DriftSpeed)
-        self.form.driftExponent.setValue(self.obj.DriftExponent)
         # Phase
         if self.obj.Phase == 'Single':
             self.form.radioButtonSinglePhase.toggle()
@@ -229,37 +210,6 @@ class TaskPanelCfdPhysicsSelection:
         transient = self.form.radioButtonTransient.isChecked()
         self.form.radioButtonFreeSurface.setEnabled(transient and not multi_region and not reacting)
         foundation_drift = name == 'incompressibleDriftFlux'
-        form.greenPacking.setVisible(foundation_drift)
-        for widget in (form.gelFractionLabel, form.gelFraction, form.sigma0Label, form.sigma0,
-                       form.greenExponentLabel, form.greenExponent):
-            widget.setVisible(foundation_drift and form.greenPacking.isChecked())
-        form.settlingModelLabel.setVisible(foundation_drift)
-        form.settlingModel.setVisible(foundation_drift)
-        packed = foundation_drift and form.settlingModel.currentText() == 'MichaelsBolger'
-        form.packingLabel.setVisible(foundation_drift)
-        form.packingFraction.setVisible(foundation_drift)
-        form.packingHelp.setVisible(foundation_drift)
-        if foundation_drift:
-            help_text = ("Michaels–Bolger slows settling to zero at the maximum fraction." if packed else
-                         "Simple settling continues above the maximum fraction.")
-            if form.greenPacking.isChecked():
-                help_text += " Green dispersion resists accumulation above the gel fraction."
-            form.packingHelp.setText(help_text + " CfdOF warns if the maximum is exceeded. "
-                                     "Transport can still raise the local fraction.")
-        form.packingExponentLabel.setVisible(packed)
-        form.packingExponent.setVisible(packed)
-        form.exponentLabel.setVisible(not packed)
-        form.driftExponent.setVisible(not packed)
-        form.driftMethodLabel.setVisible(foundation_drift and not transient)
-        form.driftSteadyMethod.setVisible(foundation_drift and not transient)
-        if foundation_drift:
-            hint = self.solverHint
-            if not transient:
-                if form.driftSteadyMethod.currentText() == 'SIMPLE':
-                    hint += ' SIMPLE solves steady flow. Concentration advances by an Euler step per iteration.'
-                else:
-                    hint += ' Local time stepping seeks equilibrium. Output times are iteration numbers.'
-            form.solverHint.setText(hint)
         self.form.radioButtonDriftFlux.setEnabled((transient or foundation_drift) and not multi_region and not reacting)
         drift = self.form.radioButtonDriftFlux.isChecked()
         self.form.driftSettings.setVisible(drift)
@@ -384,23 +334,8 @@ class TaskPanelCfdPhysicsSelection:
             storeIfChanged(self.obj, 'Phase', 'Single')
         elif self.form.radioButtonDriftFlux.isChecked():
             storeIfChanged(self.obj, 'Phase', 'DriftFlux')
-            if choice == 'incompressibleDriftFlux' and self.form.radioButtonSteady.isChecked():
-                storeIfChanged(self.obj, 'DriftSteadyMethod', self.form.driftSteadyMethod.currentText())
-            storeIfChanged(self.obj, 'DriftSpeed', self.form.driftSpeed.value())
-            model = self.form.settlingModel.currentText() if choice == 'incompressibleDriftFlux' else 'Simple'
-            green = choice == 'incompressibleDriftFlux' and self.form.greenPacking.isChecked()
-            storeIfChanged(self.obj, 'DriftGreen', green)
-            if green:
-                storeIfChanged(self.obj, 'DriftGelFraction', self.form.gelFraction.value())
-                storeIfChanged(self.obj, 'DriftSigma0', self.form.sigma0.value())
-                storeIfChanged(self.obj, 'DriftGreenExponent', self.form.greenExponent.value())
-            storeIfChanged(self.obj, 'DriftSettlingModel', model)
-            if choice == 'incompressibleDriftFlux':
-                storeIfChanged(self.obj, 'DriftPackingFraction', self.form.packingFraction.value())
-            if model == 'MichaelsBolger':
-                storeIfChanged(self.obj, 'DriftPackingExponent', self.form.packingExponent.value())
-            else:
-                storeIfChanged(self.obj, 'DriftExponent', self.form.driftExponent.value())
+            if analysis:
+                CfdDriftFlux.makeCfdDriftFlux(analysis)
         elif self.form.radioButtonFreeSurface.isChecked():
             storeIfChanged(self.obj, 'Phase', 'FreeSurface')
         elif self.form.radioButtonMultiRegion.isChecked():

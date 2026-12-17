@@ -28,7 +28,12 @@ and lets you edit it again in the particle panel.
    for the carrier fluid, then set its density and viscosity. If both objects
    already exist, edit them in place in this order. The slurry model
    computes mixture viscosity from carrier viscosity and concentration.
-3. Set gravity and the dilute settling speed in m/s. Positive speed follows
+3. Set gravity in **Physics Model**. Double-click **Drift flux** in the analysis
+   tree to set the dilute settling speed in m/s. For older files, use
+   **CfdOF → Drift flux setup** to create the object with the saved settings.
+   Both solvers share the speed and Simple settling exponent. Selecting
+   Foundation also exposes the settling model, maximum fraction and Green
+   dispersion. Switching solvers preserves hidden settings. Positive speed follows
    gravity and negative speed represents rising material. Set the exponent
    `a` for the concentration factor `10^(-a alpha)`. The starting values
    0.001 m/s and 4 are examples. Calibrate them for your suspension.
@@ -38,7 +43,8 @@ and lets you edit it again in the particle panel.
    Foundation `foamRun -solver incompressibleDriftFlux`. In ParaView,
    inspect `alpha.<first fluid label>` for local concentration.
 
-For **Steady**, choose a **Steady method** in Physics Model. Set maximum
+For **Steady**, choose a **Steady method** in **Drift flux**. Its numerical
+controls share values with Solver Job Control. Set maximum
 iterations and the write interval in Solver Job Control. Rewrite the case
 after changing modes. Start a fresh case when changing the concentration step.
 
@@ -66,7 +72,7 @@ can divide by zero because the carrier has vanished. Check the maximum
 `alpha` and the domain average throughout a run. In a closed tank the mean
 should stay near its initial value.
 
-In **Physics Model → incompressibleDriftFlux (Foundation)**, enter the
+With **incompressibleDriftFlux (Foundation)** selected, open **Drift flux** and enter the
 **Maximum solids fraction** (**Maximum sand fraction** for a first fluid
 labelled sand) as a volume fraction, for example 0.60 for 60%. Solver Job
 Control shows the peak after each completed step and warns on the first

@@ -30,6 +30,7 @@ import json
 
 import FreeCAD
 from CfdOF import CfdTools
+from CfdOF.Solve import CfdDriftFlux
 import os
 import os.path
 import shutil
@@ -64,9 +65,10 @@ class TaskPanelCfdSolverControl:
                                                                     stdout_hook=self.gotOutputLines,
                                                                     stderr_hook=self.gotErrorLines)
         self.form.comboBoxStartFrom.addItems(CfdSolverFoam.START_FROM_NAMES)
+        self.driftSettings = CfdDriftFlux.getDriftFluxObject(self.analysis_object) or self.physics_object
         self.steadyDrift = (self.physics_object.Time == "Steady" and
                             self.physics_object.SolverChoice == "incompressibleDriftFlux")
-        self.pseudoSteady = self.steadyDrift and self.physics_object.DriftSteadyMethod != 'SIMPLE'
+        self.pseudoSteady = self.steadyDrift and self.driftSettings.DriftSteadyMethod != 'SIMPLE'
         for control in (self.form.labelURelaxation, self.form.inputURelaxation,
                         self.form.labelPRelaxation, self.form.inputPRelaxation):
             control.setVisible(self.steadyDrift and not self.pseudoSteady)
@@ -313,7 +315,7 @@ class TaskPanelCfdSolverControl:
             if choice != 'Automatic':
                 name = SolverSelection.label(choice)
                 if self.steadyDrift:
-                    name += " — " + self.physics_object.DriftSteadyMethod
+                    name += " — " + self.driftSettings.DriftSteadyMethod
             elif name == 'driftFluxFoam':
                 name = 'driftFluxFoam / incompressibleDriftFlux'
             self.form.labelOpenFoamSolver.setText(f"OpenFOAM solver: {name}")
@@ -483,7 +485,7 @@ class TaskPanelCfdSolverControl:
         self.solver_object.Proxy.solver_process = CfdConsoleProcess(finished_hook=self.solverFinished,
                                                                     stdout_hook=self.gotOutputLines,
                                                                     stderr_hook=self.gotErrorLines)
-        self.driftLimit = (self.physics_object.DriftPackingFraction
+        self.driftLimit = (self.driftSettings.DriftPackingFraction
                            if self.physics_object.SolverChoice == 'incompressibleDriftFlux' else None)
         self.driftWarningShown = False
         self.pendingPeak = None

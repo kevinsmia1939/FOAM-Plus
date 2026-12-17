@@ -35,6 +35,7 @@ import FreeCAD
 if FreeCAD.GuiUp:
     import FreeCADGui
 from CfdOF import CfdTools
+from CfdOF.Solve import CfdDriftFlux
 from CfdOF.Solve.SolverSelection import PRESETS
 from CfdOF.CfdTools import addObjectProperty
 
@@ -193,26 +194,10 @@ class CfdPhysicsModel:
         ):
             obj.TurbulenceModel = "kOmegaSST"
 
-        addObjectProperty(obj, "DriftSteadyMethod", ["SIMPLE", "Local time stepping"],
-                          "App::PropertyEnumeration", "Drift flux", "Foundation steady solution method")
-        addObjectProperty(obj, "DriftSettlingModel", ["Simple", "MichaelsBolger"],
-                          "App::PropertyEnumeration", "Drift flux", "Foundation relative velocity model")
-        addObjectProperty(obj, "DriftPackingFraction", 0.60, "App::PropertyFloat", "Drift flux",
-                          "Maximum dispersed volume fraction for warnings and the Michaels-Bolger settling cutoff")
-        addObjectProperty(obj, "DriftPackingExponent", 2.0, "App::PropertyFloat", "Drift flux",
-                          "Michaels-Bolger exponent on the remaining packing capacity")
-        addObjectProperty(obj, "DriftGreen", False, "App::PropertyBool", "Drift flux",
-                          "Enable Foundation Green packing dispersion")
-        addObjectProperty(obj, "DriftGelFraction", 0.5, "App::PropertyFloat", "Drift flux",
-                          "Volume fraction above which packing dispersion activates")
-        addObjectProperty(obj, "DriftSigma0", 0.003, "App::PropertyFloat", "Drift flux",
-                          "Green compressive stress scale divided by density (m²/s²)")
-        addObjectProperty(obj, "DriftGreenExponent", 16.0, "App::PropertyFloat", "Drift flux",
-                          "Green compressive stress exponent")
-        addObjectProperty(obj, "DriftSpeed", 0.001, "App::PropertyFloat", "Drift flux",
-                          "Dilute settling speed in m/s (negative for rising particles)")
-        addObjectProperty(obj, "DriftExponent", 4.0, "App::PropertyFloat", "Drift flux",
-                          "Hindered settling exponent a in 10^(-a alpha)")
+        # Legacy cases can still run before the user creates the tree object.
+        CfdDriftFlux.addProperties(obj)
+        for name in CfdDriftFlux.FIELDS:
+            obj.setEditorMode(name, 2)
 
         # Gravity
         addObjectProperty(

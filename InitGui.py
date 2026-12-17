@@ -72,6 +72,7 @@ class CfdOFWorkbench(Workbench):
         import CfdOF.Solve.CfdScalarTransportFunction
         import CfdOF.Solve.CfdMeanVelocityForce
         import CfdOF.Solve.CfdRotorDisk
+        import CfdOF.Solve.CfdDriftFlux
         import CfdOF.Solve.CfdMppic
         import CfdOF.CfdOpenPreferencesPage
         import CfdOF.CfdReloadWorkbench
@@ -119,7 +120,7 @@ class CfdOFWorkbench(Workbench):
                   'CfdOF_InitialiseInternal',
                   'CfdOF_InitialisationZone', 'CfdOF_PorousZone', 'CfdOF_MeanVelocityForce', 'CfdOF_RotorDisk',
                   'CfdOF_ReportingFunctions', 'CfdOF_ScalarTransportFunctions',
-                  'CfdOF_MppicSetup', 'CfdOF_SolverControl',
+                  'CfdOF_MppicSetup', 'CfdOF_DriftFluxSetup', 'CfdOF_SolverControl',
                   ('M', 'CfdOF_OpenPreferences',),
                   ('M', QT_TRANSLATE_NOOP("Workbench", "Development"),
                    ['CfdOF_ReloadWorkbench', 'CfdOF_RunTests', 'CfdOF_UpdateTestData', 'CfdOF_CleanTests']),

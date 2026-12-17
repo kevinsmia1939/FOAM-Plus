@@ -82,12 +82,13 @@ class TimePlot:
 
     def reInitialise(self, analysis_obj):
         phys_model = CfdTools.getPhysicsModel(analysis_obj)
+        drift = CfdTools.getModelOfType(analysis_obj, "CfdDriftFlux") or phys_model
         solver_obj = CfdTools.getSolver(analysis_obj)
         self.transient = (phys_model.Time == 'Transient')
         # SIMPLE drift-flux directories advance by the concentration step.
         self.iterationStep = 1.0
         if (not self.transient and getattr(phys_model, 'SolverChoice', '') == 'incompressibleDriftFlux'
-                and phys_model.DriftSteadyMethod == 'SIMPLE' and solver_obj.DriftAlphaStep.Value > 0):
+                and drift.DriftSteadyMethod == 'SIMPLE' and solver_obj.DriftAlphaStep.Value > 0):
             self.iterationStep = solver_obj.DriftAlphaStep.getValueAs(Units.TimeSpan).Value
         self.values = {}
         self.series_times = {}
