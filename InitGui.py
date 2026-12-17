@@ -34,9 +34,9 @@ class CfdOFWorkbench(Workbench):
 
     def __init__(self):
         import os
-        from CfdOF import CfdTools
+        from FoamPlus import CfdTools
         from PySide import QtCore
-        from CfdOF.CfdPreferencePage import CfdPreferencePage
+        from FoamPlus.CfdPreferencePage import CfdPreferencePage
 
         translate = FreeCAD.Qt.translate
         translations_path = os.path.join(CfdTools.getModulePath(), "Translations")
@@ -56,74 +56,74 @@ class CfdOFWorkbench(Workbench):
         from PySide.QtCore import QT_TRANSLATE_NOOP
 
         # Register the commands
-        import CfdOF.CfdAnalysis
-        import CfdOF.Mesh.CfdMesh
-        import CfdOF.Mesh.CfdMeshRefinement
-        import CfdOF.Solve.CfdPhysicsSelection
-        import CfdOF.Solve.CfdFluidMaterial
-        import CfdOF.Solve.CfdSolidMaterial
-        import CfdOF.Solve.CfdSolverFoam
-        import CfdOF.Solve.CfdInitialiseFlowField
-        import CfdOF.Solve.CfdFluidBoundary
-        import CfdOF.Solve.CfdRegionCoupledInterface
-        import CfdOF.Solve.CfdZone
-        import CfdOF.Mesh.CfdDynamicMeshRefinement
-        import CfdOF.PostProcess.CfdReportingFunction
-        import CfdOF.Solve.CfdScalarTransportFunction
-        import CfdOF.Solve.CfdMeanVelocityForce
-        import CfdOF.Solve.CfdRotorDisk
-        import CfdOF.Solve.CfdDriftFlux
-        import CfdOF.Solve.CfdMppic
-        import CfdOF.CfdOpenPreferencesPage
-        import CfdOF.CfdReloadWorkbench
-        import CfdOF.CfdTestCommands
+        import FoamPlus.CfdAnalysis
+        import FoamPlus.Mesh.CfdMesh
+        import FoamPlus.Mesh.CfdMeshRefinement
+        import FoamPlus.Solve.CfdPhysicsSelection
+        import FoamPlus.Solve.CfdFluidMaterial
+        import FoamPlus.Solve.CfdSolidMaterial
+        import FoamPlus.Solve.CfdSolverFoam
+        import FoamPlus.Solve.CfdInitialiseFlowField
+        import FoamPlus.Solve.CfdFluidBoundary
+        import FoamPlus.Solve.CfdRegionCoupledInterface
+        import FoamPlus.Solve.CfdZone
+        import FoamPlus.Mesh.CfdDynamicMeshRefinement
+        import FoamPlus.PostProcess.CfdReportingFunction
+        import FoamPlus.Solve.CfdScalarTransportFunction
+        import FoamPlus.Solve.CfdMeanVelocityForce
+        import FoamPlus.Solve.CfdRotorDisk
+        import FoamPlus.Solve.CfdDriftFlux
+        import FoamPlus.Solve.CfdMppic
+        import FoamPlus.CfdOpenPreferencesPage
+        import FoamPlus.CfdReloadWorkbench
+        import FoamPlus.CfdTestCommands
 
         # Create backward compatible aliases for loading from file when modules have moved
-        from CfdOF import CfdAnalysis
+        from FoamPlus import CfdAnalysis
         sys.modules['CfdAnalysis'] = CfdAnalysis
-        from CfdOF.Solve import CfdPhysicsSelection
+        from FoamPlus.Solve import CfdPhysicsSelection
         sys.modules['CfdPhysicsSelection'] = CfdPhysicsSelection
-        from CfdOF.Solve import CfdFluidMaterial
+        from FoamPlus.Solve import CfdFluidMaterial
         sys.modules['CfdFluidMaterial'] = CfdFluidMaterial
-        from CfdOF.Solve import CfdInitialiseFlowField
+        from FoamPlus.Solve import CfdInitialiseFlowField
         sys.modules['CfdInitialiseFlowField'] = CfdInitialiseFlowField
-        from CfdOF.Mesh import CfdMesh
+        from FoamPlus.Mesh import CfdMesh
         sys.modules['CfdMesh'] = CfdMesh
-        from CfdOF.Mesh import CfdMeshRefinement
+        from FoamPlus.Mesh import CfdMeshRefinement
         sys.modules['CfdMeshRefinement'] = CfdMeshRefinement
-        from CfdOF.Solve import CfdFluidBoundary
+        from FoamPlus.Solve import CfdFluidBoundary
         sys.modules['CfdFluidBoundary'] = CfdFluidBoundary
-        from CfdOF.Solve import CfdRegionCoupledInterface
+        from FoamPlus.Solve import CfdRegionCoupledInterface
         sys.modules['CfdRegionCoupledInterface'] = CfdRegionCoupledInterface
-        from CfdOF.Solve import CfdZone
+        from FoamPlus.Solve import CfdZone
         sys.modules['CfdZone'] = CfdZone
-        from CfdOF.Solve import CfdSolverFoam
+        from FoamPlus.Solve import CfdSolverFoam
         sys.modules['CfdSolverFoam'] = CfdSolverFoam
-        from CfdOF.PostProcess import CfdReportingFunction
+        from FoamPlus.PostProcess import CfdReportingFunction
         sys.modules['core.functionobjects.reporting.CfdReportingFunctions'] = CfdReportingFunction
         sys.modules['CfdOF.PostProcess.CfdReportingFunctions'] = CfdReportingFunction
-        from CfdOF.Solve import CfdScalarTransportFunction
+        from FoamPlus.Solve import CfdScalarTransportFunction
         sys.modules['core.functionobjects.scalartransport.CfdScalarTransportFunction'] = CfdScalarTransportFunction
-        from CfdOF.Mesh import CfdDynamicMeshRefinement
+        from FoamPlus.Mesh import CfdDynamicMeshRefinement
         sys.modules['core.mesh.dynamic.CfdDynamicMeshRefinement'] = CfdDynamicMeshRefinement
-        sys.modules['core'] = CfdOF
+        sys.modules['core'] = FoamPlus
 
         # Commands for both menu and toolbar, or one or the other if a tuple
         # starting with 'M' or 'T'
-        cmdlst = ['CfdOF_Analysis',
-                  'CfdOF_MeshFromShape', 'CfdOF_MeshRegion',
+        cmdlst = ['FoamPlus_Analysis',
+                  'FoamPlus_MeshFromShape', 'FoamPlus_MeshRegion',
                   ('M', QT_TRANSLATE_NOOP("Workbench", "Dynamic mesh refinement"),
-                   ['CfdOF_DynamicMeshInterfaceRefinement','CfdOF_DynamicMeshShockRefinement',]),
-                  ('T', 'CfdOF_GroupDynamicMeshRefinement',),
-                  'CfdOF_PhysicsModel', 'CfdOF_FluidMaterial', 'CfdOF_SolidMaterial',
-                  'CfdOF_FluidBoundary', 'CfdOF_SolidBoundary', 'CfdOF_RegionCoupledInterface',
-                  'CfdOF_InitialiseInternal',
-                  'CfdOF_InitialisationZone', 'CfdOF_PorousZone', 'CfdOF_MeanVelocityForce', 'CfdOF_RotorDisk',
-                  'CfdOF_ReportingFunctions', 'CfdOF_ScalarTransportFunctions',
-                  'CfdOF_MppicSetup', 'CfdOF_DriftFluxSetup', 'CfdOF_SolverControl',
-                  ('M', 'CfdOF_OpenPreferences',),
+                   ['FoamPlus_DynamicMeshInterfaceRefinement','FoamPlus_DynamicMeshShockRefinement',]),
+                  ('T', 'FoamPlus_GroupDynamicMeshRefinement',),
+                  'FoamPlus_PhysicsModel', 'FoamPlus_FluidMaterial', 'FoamPlus_SolidMaterial',
+                  'FoamPlus_FluidBoundary', 'FoamPlus_SolidBoundary', 'FoamPlus_RegionCoupledInterface',
+                  'FoamPlus_InitialiseInternal',
+                  'FoamPlus_InitialisationZone', 'FoamPlus_PorousZone', 'FoamPlus_MeanVelocityForce', 'FoamPlus_RotorDisk',
+                  'FoamPlus_ReportingFunctions', 'FoamPlus_ScalarTransportFunctions',
+                  'FoamPlus_MppicSetup', 'FoamPlus_DriftFluxSetup', 'FoamPlus_SolverControl',
+                  ('M', 'FoamPlus_OpenPreferences',),
                   ('M', QT_TRANSLATE_NOOP("Workbench", "Development"),
-                   ['CfdOF_ReloadWorkbench', 'CfdOF_RunTests', 'CfdOF_UpdateTestData', 'CfdOF_CleanTests']),
+                   ['FoamPlus_ReloadWorkbench', 'FoamPlus_RunTests', 'FoamPlus_UpdateTestData', 'FoamPlus_CleanTests']),
                   ]
 
         for cmd in cmdlst:
@@ -139,7 +139,7 @@ class CfdOFWorkbench(Workbench):
                 self.appendMenu(QT_TRANSLATE_NOOP("Workbench", "&FOAM-Plus"), [cmd])
                 self.appendToolbar(QT_TRANSLATE_NOOP("Workbench", "FOAM-Plus"), [cmd])
 
-        from CfdOF import CfdTools
+        from FoamPlus import CfdTools
         prefs = CfdTools.getPreferencesLocation()
         CfdTools.DockerContainer.usedocker = FreeCAD.ParamGet(prefs).GetBool("UseDocker", 0)
 
@@ -147,11 +147,11 @@ class CfdOFWorkbench(Workbench):
         return "Gui::PythonWorkbench"
 
     def __del__(sef):
-        from CfdOF import CfdTools
+        from FoamPlus import CfdTools
         if CfdTools.docker_container is not None:
             CfdTools.docker_container.clean_container()
             print("Container stopped.")
 
-import CfdOF
+import FoamPlus
 FreeCADGui.addWorkbench(CfdOFWorkbench())
 FreeCAD.__unit_test__ += ["TestCfdOF"]

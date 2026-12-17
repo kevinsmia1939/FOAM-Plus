@@ -160,6 +160,28 @@ def makeChtBoundaryTestCase():
 
 
 class SolverSelectionTest(unittest.TestCase):
+    def test_document_namespace(self):
+        import zipfile
+        from FoamPlus import CfdAnalysis as canonical
+        from CfdOF import CfdAnalysis as legacy
+        self.assertIs(legacy.CfdAnalysis, canonical.CfdAnalysis)
+        for prefix in ("CfdOF_", "FoamPlus_"):
+            self.assertIn(prefix + "Analysis", FreeCADGui.listCommands())
+        with tempfile.TemporaryDirectory() as root:
+            doc = FreeCAD.newDocument("NamespaceTest")
+            try:
+                analysis = legacy.makeCfdAnalysis("CfdAnalysis")
+                analysis.addObject(CfdPhysicsSelection.makeCfdPhysicsSelection())
+                path = os.path.join(root, "analysis.FCStd")
+                doc.saveAs(path)
+                with zipfile.ZipFile(path) as archive:
+                    for member in ("Document.xml", "GuiDocument.xml"):
+                        data = archive.read(member)
+                        self.assertIn(b'module="FoamPlus.', data)
+                        self.assertNotIn(b'module="CfdOF.', data)
+            finally:
+                FreeCAD.closeDocument(doc.Name)
+
     def test_packing_warning(self):
         from types import SimpleNamespace
         from CfdOF.Solve.TaskPanelCfdSolverControl import TaskPanelCfdSolverControl
@@ -1293,7 +1315,7 @@ class MicrochipCoolingNccMacroWorkflowTest(unittest.TestCase):
             )
             for mesh in meshes:
                 self.assertNotEqual(mesh.Part.Name, "BooleanFragments")
-                self.assertEqual(getattr(mesh.Part, 'GeneratedBy', ''), "CfdOF_InterfaceNccRegions")
+                self.assertEqual(getattr(mesh.Part, 'GeneratedBy', ''), "FoamPlus_InterfaceNccRegions")
                 self.assertTrue(mesh.Part.Shape.Solids)
 
             interfaces = CfdTools.getRegionCoupledInterfaceGroup(analysis)

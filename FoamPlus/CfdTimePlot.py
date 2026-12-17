@@ -1,0 +1,141 @@
+# SPDX-License-Identifier: LGPL-3.0-or-later
+# SPDX-FileCopyrightText: © 2017 Oliver Oxtoby (CSIR) <ooxtoby@csir.co.za>
+# SPDX-FileCopyrightText: © 2017 Johan Heyns (CSIR) <jheyns@csir.co.za>
+# SPDX-FileCopyrightText: © 2017 Alfred Bogaers (CSIR) <abogaers@csir.co.za>
+# SPDX-FileCopyrightText: © 2019 Oliver Oxtoby <oliveroxtoby@gmail.com>
+# SPDX-FileNotice: Part of the CfdOF addon.
+
+################################################################################
+#                                                                              #
+#   This program is free software; you can redistribute it and/or              #
+#   modify it under the terms of the GNU Lesser General Public                 #
+#   License as published by the Free Software Foundation; either               #
+#   version 3 of the License, or (at your option) any later version.           #
+#                                                                              #
+#   This program is distributed in the hope that it will be useful,            #
+#   but WITHOUT ANY WARRANTY; without even the implied warranty of             #
+#   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.                       #
+#                                                                              #
+#   See the GNU Lesser General Public License for more details.                #
+#                                                                              #
+#   You should have received a copy of the GNU Lesser General Public License   #
+#   along with this program; if not, write to the Free Software Foundation,    #
+#   Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.        #
+#                                                                              #
+################################################################################
+
+import sys
+import math
+from PySide import QtCore
+import FreeCAD
+
+from PySide.QtCore import QT_TRANSLATE_NOOP
+
+# If for any reason PyQt5 has been imported, we need to unload it temporarily
+# to prevent matplotlib using the PyQt backend instead of PySide
+if 'PyQt5.QtCore' in sys.modules:
+    del sys.modules['PyQt5.QtCore']
+    reload_PyQt5 = True
+else:
+    reload_PyQt5 = False
+
+from FreeCAD.Plot import Plot  # Inbuilt plot module
+
+if reload_PyQt5:
+    import PyQt5.QtCore
+
+from FreeCAD import Units
+from FoamPlus import CfdTools
+
+class TimePlot:
+    def __init__(self, title, y_label, is_log):
+        self.fig = None
+        self.title = title
+        self.is_logarithmic = is_log
+        self.y_label = y_label
+
+        self.updated = False
+        self.just_initialised = False
+        self.times = []
+        self.iterationStep = 1.0
+        self.values = {}
+        self.series_times = {}
+        self.transient = False
+        self.ax_lim = 0
+
+        self.timer = QtCore.QTimer()
+        self.timer.timeout.connect(self.refresh)
+        self.timer.start(2000)
+
+    def __del__(self):
+        if FreeCAD.GuiUp:
+            self.refresh()
+
+    def figureClosed(self):
+        self.fig = None
+
+    def updateValues(self, times, values, series_times=None):
+        self.updated = True
+        self.times = times
+        self.values = values
+        self.series_times = series_times or {}
+
+    def reInitialise(self, analysis_obj):
+        phys_model = CfdTools.getPhysicsModel(analysis_obj)
+        drift = CfdTools.getModelOfType(analysis_obj, "CfdDriftFlux") or phys_model
+        solver_obj = CfdTools.getSolver(analysis_obj)
+        self.transient = (phys_model.Time == 'Transient')
+        # SIMPLE drift-flux directories advance by the concentration step.
+        self.iterationStep = 1.0
+        if (not self.transient and getattr(phys_model, 'SolverChoice', '') == 'incompressibleDriftFlux'
+                and drift.DriftSteadyMethod == 'SIMPLE' and solver_obj.DriftAlphaStep.Value > 0):
+            self.iterationStep = solver_obj.DriftAlphaStep.getValueAs(Units.TimeSpan).Value
+        self.values = {}
+        self.series_times = {}
+        self.ax_lim = 100*solver_obj.TimeStep.getValueAs(Units.TimeSpan).Value if self.transient else 100
+
+    def refresh(self):
+        if self.updated:
+            self.updated = False
+            if self.fig is None:
+                self.fig = Plot.figure(FreeCAD.ActiveDocument.Name + ' : ' + self.title)
+                self.fig.destroyed.connect(self.figureClosed)
+            ax = self.fig.axes
+            ax.cla()
+            ax.set_title(self.title)
+            time_unit = str(Units.Quantity(1, Units.TimeSpan)).split()[-1]
+            ax.set_xlabel("Time [{}]".format(time_unit) if self.transient else "Iteration")
+            ax.set_ylabel(self.y_label)
+
+            last_values_min = 1e-2
+            for k in self.values:
+                if self.values[k]:
+                    values = self.values[k]
+                    times = self.series_times.get(k, self.times)
+                    x = times[:len(values)]
+                    if self.iterationStep != 1.0:
+                        x = [float(t) / self.iterationStep for t in x]
+                    ax.plot(x, values, label=k, linewidth=1)
+                    last_values_min = min(last_values_min, min(
+                        (x for x in values[1:-1] if x > 0 and math.isfinite(x)), default=last_values_min))
+
+            ax.grid()
+            if self.is_logarithmic:
+                ax.set_yscale('log')
+                # Decrease in increments of 10
+                ax.set_ylim([10**(math.floor(math.log10(last_values_min))), 1])
+
+            if self.just_initialised and len(self.times):
+                # Re-initialise based on the actual first time step taken, which may differ from the time step
+                # specified by the user
+                self.ax_lim = 100*self.times[0] if self.transient else 100
+                self.just_initialised = False
+
+            while float(self.times[-1]) / self.iterationStep > self.ax_lim:
+                # Increase scale by 10%
+                self.ax_lim *= 1.1
+            ax.set_xlim([0, self.ax_lim])
+
+            if len(self.times):
+                ax.legend(loc='lower left')
+                self.fig.canvas.draw()

@@ -1,5 +1,5 @@
 %{
-// Created by CfdOF for surface triangulation using GMSH
+// Created by FOAM-Plus for surface triangulation using GMSH
 
 // Open brep geometry
 Merge "%(Name%).brep";

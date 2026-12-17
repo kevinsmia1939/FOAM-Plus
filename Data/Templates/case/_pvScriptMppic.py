@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LGPL-3.0-or-later
-# SPDX-FileNotice: Part of the CfdOF addon.
+# SPDX-FileNotice: Part of FOAM-Plus.
 
 """Open the carrier fields and simulated particle parcels in ParaView."""
 

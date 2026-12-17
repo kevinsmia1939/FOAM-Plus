@@ -1,7 +1,7 @@
 %{%(mppicCarrierForce%)
 %:True
 # SPDX-License-Identifier: LGPL-3.0-or-later
-# SPDX-FileNotice: Part of the CfdOF addon.
+# SPDX-FileNotice: Part of FOAM-Plus.
 
 """Build a case-local OpenCFD MPPICFoam with fvOptions on the carrier equation."""
 
@@ -53,7 +53,7 @@ def main():
         for anchor, replacement in edits.get(str(relative), ()):
             text = insert(text, anchor, replacement, relative)
         if relative == Path("MPPICFoam/Make/files"):
-            text, count = re.subn(r"(?m)^EXE\s*=.*$", "EXE = $(CFDOF_MPPIC_BIN)/MPPICFoam", text)
+            text, count = re.subn(r"(?m)^EXE\s*=.*$", "EXE = $(FOAMPLUS_MPPIC_BIN)/MPPICFoam", text)
             if count != 1:
                 raise RuntimeError("Could not set the output path in the OpenFOAM MPPICFoam Make/files.")
         targets[build / relative] = text
@@ -62,7 +62,7 @@ def main():
         path.parent.mkdir(parents=True, exist_ok=True)
         if not path.is_file() or path.read_text() != text:
             path.write_text(text)
-    env = dict(os.environ, CFDOF_MPPIC_BIN=str(binary))
+    env = dict(os.environ, FOAMPLUS_MPPIC_BIN=str(binary))
     # FreeCAD displays all stderr in red, including harmless compiler diagnostics.
     log = Path.cwd() / "log.buildMppicCarrierSolver"
     print(f"Preparing MPPICFoam with carrier forces. The first build can take several minutes. See {log}", flush=True)
