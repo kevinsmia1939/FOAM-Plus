@@ -14,8 +14,8 @@ class Preset(NamedTuple):
 
 
 DRIFT = Preset(('driftFluxFoam',), 'DriftFlux', time='Transient',
-               hint='Edit the first Fluid Properties for the dispersed phase. After clicking OK, '
-                    'use FOAM-Plus → Add fluid properties for the carrier if it is missing.')
+               hint='Create two Fluid Properties objects, then choose the suspension fluid or '
+                    'carrier fluid in Drift flux setup. The other fluid is assigned automatically.')
 VOF = Preset(('interFoam',), 'FreeSurface', time='Transient', hint='Add exactly two fluids.')
 MULTI_VOF = Preset(('multiphaseInterFoam',), 'FreeSurface', time='Transient',
                    hint='Add three or more fluids.')

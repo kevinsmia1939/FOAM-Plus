@@ -213,6 +213,19 @@ def getMaterials(analysis_object):
             and not isinstance(getattr(i, 'Proxy', None), CfdSolidMaterial)]
 
 
+def getPhaseMaterials(analysis_object):
+    """Return the order used by OpenFOAM and the volume-fraction editors."""
+    fluids = getMaterials(analysis_object)
+    if getattr(getPhysicsModel(analysis_object), 'Phase', None) != 'DriftFlux':
+        return fluids
+    from FoamPlus.Solve import CfdDriftFlux
+    drift = CfdDriftFlux.getDriftFluxObject(analysis_object)
+    suspension = getattr(drift, 'SuspensionFluid', None)
+    carrier = getattr(drift, 'CarrierFluid', None)
+    CfdDriftFlux.validateFluids(fluids, suspension, carrier)
+    return [suspension, carrier]
+
+
 def getSolidMaterials(analysis_object):
     from FoamPlus.Solve.CfdSolidMaterial import CfdSolidMaterial
     return [i for i in analysis_object.Group

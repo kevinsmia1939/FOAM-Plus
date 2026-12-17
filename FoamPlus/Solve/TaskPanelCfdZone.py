@@ -105,7 +105,11 @@ class TaskPanelCfdZone:
                 self.form.checkTemperature.stateChanged.connect(self.updateUI)
             self.form.inputVolumeFraction.valueChanged.connect(self.inputVolumeFractionChanged)
 
-            material_objs = CfdTools.getMaterials(CfdTools.getParentAnalysisObject(obj))
+            try:
+                material_objs = CfdTools.getPhaseMaterials(self.analysis_obj)
+            except ValueError as err:
+                FreeCAD.Console.PrintWarning(str(err) + "\n")
+                material_objs = []
             self.form.frameVolumeFraction.setVisible(len(material_objs) > 1)
             if len(material_objs) > 1:
                 fluid_names = [m.Label for m in material_objs]

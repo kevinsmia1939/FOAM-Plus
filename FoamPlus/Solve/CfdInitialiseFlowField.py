@@ -327,7 +327,11 @@ class ViewProviderCfdInitialiseInternalFlowField:
             CfdTools.cfdErrorBox("Analysis object must have a physics object")
             return False
         boundaries = CfdTools.getCfdBoundaryGroup(analysis_object)
-        material_objs = CfdTools.getMaterials(analysis_object)
+        try:
+            material_objs = CfdTools.getPhaseMaterials(analysis_object)
+        except ValueError as err:
+            CfdTools.cfdErrorBox(str(err))
+            return False
 
         import importlib
         importlib.reload(TaskPanelCfdInitialiseInternalFlowField)

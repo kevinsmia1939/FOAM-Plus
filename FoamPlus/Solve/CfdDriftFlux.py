@@ -53,6 +53,16 @@ def getDriftFluxObject(analysis):
     return CfdTools.getModelOfType(analysis, "CfdDriftFlux") if analysis is not None else None
 
 
+def validateFluids(fluids, suspension, carrier):
+    if len(fluids) != 2:
+        raise ValueError("Drift flux requires exactly two Fluid Properties objects. "
+                         "Use FOAM-Plus → Add fluid properties to add a missing fluid.")
+    if suspension not in fluids or carrier not in fluids or suspension == carrier:
+        raise ValueError("Choose the suspension fluid and carrier fluid in FOAM-Plus → Drift flux setup.")
+    if suspension.Label == carrier.Label:
+        raise ValueError("Give the two fluids different labels for the OpenFOAM phase names.")
+
+
 def makeCfdDriftFlux(analysis):
     existing = getDriftFluxObject(analysis)
     if existing is not None:
@@ -80,6 +90,9 @@ class CfdDriftFlux:
 
     def onDocumentRestored(self, obj):
         addProperties(obj)
+        for name, description in (("SuspensionFluid", "Dispersed phase"), ("CarrierFluid", "Continuous phase")):
+            CfdTools.addObjectProperty(obj, name, None, "App::PropertyLink", "Drift flux", description)
+            obj.setEditorMode(name, 1)
 
     def dumps(self):
         return None
@@ -175,9 +188,19 @@ class TaskPanelCfdDriftFlux:
         form.setWindowTitle("Drift flux setup")
         form.driftHelp.setText(solver + " — " + physics.Time + "\n" + form.driftHelp.text()
                                if active else "Select a drift-flux solver in Physics Model to use these settings.")
+        self.analysis = analysis
         fluids = CfdTools.getMaterials(analysis)
-        if fluids and fluids[0].Label.lower() == 'sand':
-            form.packingLabel.setText('Maximum sand fraction')
+        for combo, selected in ((form.suspensionFluid, obj.SuspensionFluid), (form.carrierFluid, obj.CarrierFluid)):
+            combo.addItem("Select fluid…", "")
+            for fluid in fluids:
+                combo.addItem(fluid.Label, fluid.Name)
+            if selected in fluids:
+                combo.setCurrentIndex(combo.findData(selected.Name))
+            combo.setEnabled(len(fluids) == 2)
+        form.suspensionFluid.currentIndexChanged.connect(
+            lambda index: self.selectFluid(form.suspensionFluid, form.carrierFluid))
+        form.carrierFluid.currentIndexChanged.connect(
+            lambda index: self.selectFluid(form.carrierFluid, form.suspensionFluid))
         for name, field in FIELDS.items():
             widget = getattr(form, field)
             value = getattr(obj, name)
@@ -212,10 +235,26 @@ class TaskPanelCfdDriftFlux:
         self.error.setWordWrap(True)
         form.layout().addRow(self.error)
         self.updateUI()
+        if len(fluids) != 2:
+            self.error.setText("Drift flux requires exactly two Fluid Properties objects. "
+                               "Use FOAM-Plus → Add fluid properties to add a missing fluid.")
         form.setEnabled(active)
+
+    def selectFluid(self, selected, other):
+        # Both menus have the same two fluids after the empty entry.
+        index = selected.currentIndex()
+        previous = other.blockSignals(True)
+        try:
+            other.setCurrentIndex(3 - index if index > 0 else 0)
+        finally:
+            other.blockSignals(previous)
+        self.error.clear()
+        self.updateUI()
 
     def updateUI(self, *_):
         form = self.form
+        sand = form.suspensionFluid.currentText().lower() == "sand"
+        form.packingLabel.setText("Maximum sand fraction" if sand else "Maximum solids fraction")
         foundation_drift = self.foundation
         form.greenPacking.setVisible(foundation_drift)
         for widget in (form.gelFractionLabel, form.gelFraction, form.sigma0Label, form.sigma0,
@@ -250,14 +289,23 @@ class TaskPanelCfdDriftFlux:
         form = self.form
         if not form.isEnabled():
             return self.reject()
+        doc = self.obj.Document
+        suspension = doc.getObject(form.suspensionFluid.currentData())
+        carrier = doc.getObject(form.carrierFluid.currentData())
+        try:
+            validateFluids(CfdTools.getMaterials(self.analysis), suspension, carrier)
+        except ValueError as err:
+            self.error.setText(str(err))
+            return False
         if (self.foundation and form.greenPacking.isChecked()
                 and form.settlingModel.currentText() == "MichaelsBolger"
                 and form.gelFraction.value() >= form.packingFraction.value()):
             self.error.setText("Set the gel fraction below the maximum solids fraction.")
             return False
-        doc = self.obj.Document
         doc.openTransaction("Configure drift flux")
         try:
+            self.obj.SuspensionFluid = suspension
+            self.obj.CarrierFluid = carrier
             for name, field in FIELDS.items():
                 widget = getattr(form, field)
                 if widget.isHidden():

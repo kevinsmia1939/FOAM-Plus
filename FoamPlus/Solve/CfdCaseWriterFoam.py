@@ -95,7 +95,7 @@ class CfdCaseWriterFoam:
             raise RuntimeError("No mesh object was found in analysis " + analysis_obj.Label)
         if len(self.mesh_objs) > 1:
             self._validateMultiRegionMeshRoles()
-        self.material_objs = CfdTools.getMaterials(analysis_obj)
+        self.material_objs = CfdTools.getPhaseMaterials(analysis_obj)
         self.solid_material_objs = CfdTools.getSolidMaterials(analysis_obj)
         if (not self.material_objs and not self.solid_material_objs and
                 self.physics_model.Flow != 'Reacting' and not self.getReactingCaseTemplate()):
@@ -535,7 +535,7 @@ class CfdCaseWriterFoam:
             if physics.Time != 'Transient' and getattr(physics, 'SolverChoice', '') != 'incompressibleDriftFlux':
                 raise ValueError("Select incompressibleDriftFlux (Foundation) for steady drift flux.")
             if physics.Flow != 'Isothermal' or len(self.material_objs) != 2:
-                raise ValueError("Drift flux requires isothermal flow with two fluids (dispersed first).")
+                raise ValueError("Drift flux requires isothermal flow with two fluids.")
             if physics.Turbulence != 'Laminar' and not (
                     physics.Turbulence == 'RANS' and physics.TurbulenceModel == 'kEpsilon'):
                 raise ValueError("Select laminar or kEpsilon RANS for drift flux.")

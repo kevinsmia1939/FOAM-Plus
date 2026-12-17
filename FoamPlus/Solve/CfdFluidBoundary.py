@@ -953,7 +953,11 @@ class ViewProviderCfdFluidBoundary:
         if not physics_model:
             CfdTools.cfdErrorBox("Analysis object must have a physics object")
             return False
-        material_objs = CfdTools.getMaterials(analysis_object)
+        try:
+            material_objs = CfdTools.getPhaseMaterials(analysis_object)
+        except ValueError as err:
+            CfdTools.cfdErrorBox(str(err))
+            return False
 
         import importlib
         importlib.reload(TaskPanelCfdFluidBoundary)

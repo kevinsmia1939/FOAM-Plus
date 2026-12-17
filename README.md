@@ -14,8 +14,9 @@ determine the solver, or select a solver to see only compatible options.
 
 Use `driftFluxFoam` (OpenCFD) for transient suspensions or
 `incompressibleDriftFlux` (Foundation) for steady or transient suspensions.
-Add the dispersed material first and the carrier fluid second, then open
-**Drift flux** to set the settling speed and exponent. Foundation also offers
+Add two **Fluid Properties** objects in either order, then open **Drift flux**
+and select **Suspension fluid** or **Carrier fluid**. The other dropdown fills
+automatically. Foundation also offers
 Michaels–Bolger settling and Green packing dispersion. The maximum solids
 fraction triggers a warning, but local concentrations can still exceed it.
 
