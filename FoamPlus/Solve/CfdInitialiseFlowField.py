@@ -236,6 +236,8 @@ class CfdInitialVariables:
         )
 
         for name, default, kind, description in (
+                ('SettlingSide', InitialFill.SIDES, 'Enumeration', 'Initial suspension distribution'),
+                ('BedFraction', 0., 'Float', 'Settled solids fraction, zero for automatic packing'),
                 ('FillMethod', InitialFill.METHODS, 'Enumeration', 'Two-phase initialisation method'),
                 ('FillFluid', '', 'String', 'Internal name of the fluid filling the lower region'),
                 ('FillVolumeML', 100., 'Float', 'Volume to fill in mL'),

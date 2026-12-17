@@ -511,6 +511,38 @@ class DriftFluxTest(unittest.TestCase):
 
 
 class InitialFillTest(unittest.TestCase):
+    def test_settled_distribution(self):
+        from FoamPlus.Solve.InitialFill import bed_axis, bed_fraction, fractions
+        self.assertEqual(bed_axis('Bottom (-Z)'), [0, 0, 1])
+        self.assertEqual(bed_axis('Top (+Z)'), [0, 0, -1])
+        self.assertEqual(bed_axis('Left (-X)'), [1, 0, 0])
+        self.assertEqual(bed_axis('Right (+X)'), [-1, 0, 0])
+        self.assertEqual(bed_axis('Front (-Y)'), [0, 1, 0])
+        self.assertEqual(bed_axis('Back (+Y)'), [0, -1, 0])
+        packing = bed_fraction(.2, .55, 0)
+        self.assertEqual(packing, .55)
+        self.assertEqual(bed_fraction(.2, 1, 0), .6)
+        self.assertEqual(bed_fraction(.2, .55, .4), .4)
+        for args in ((.6, .55, 0), (.1, .55, .6), (.1, 1, 1)):
+            with self.assertRaises(ValueError):
+                bed_fraction(*args)
+        volumes = [1, 2, 3]
+        alpha = [a * packing for a in fractions([0, 1, 2], volumes, 100 * .2 / packing, True)]
+        self.assertAlmostEqual(sum(a * v for a, v in zip(alpha, volumes)), .2 * sum(volumes))
+        self.assertEqual(max(alpha), packing)
+        self.assertEqual(alpha[-1], 0)
+
+    def test_settled_parcels(self):
+        from FoamPlus.Solve.InitialFill import parcel_counts
+        cells = [1, 1, 2]
+        counts = parcel_counts([0, 0, 2], cells, 3, .1, .5)
+        self.assertEqual(list(counts), [5, 5, 2])
+        self.assertEqual(list(parcel_counts([0, 0, -2], cells, 2, .1, .5)), [0, 0, 8])
+        with self.assertRaisesRegex(ValueError, 'capacity'):
+            parcel_counts([0, 1], [1, 1], 1, .6, .5)
+        with self.assertRaisesRegex(ValueError, 'zero parcels'):
+            parcel_counts([0], [1], .1, .1, .5)
+
     def test_fill_by_volume(self):
         from CfdOF.Solve.InitialFill import fractions
         # Both coplanar cells share the remaining 60 mL.

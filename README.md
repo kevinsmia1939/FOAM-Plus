@@ -22,6 +22,19 @@ Bingham plastic viscosity, and MULES controls. Foundation offers
 Michaels–Bolger settling and Green packing dispersion. The maximum solids
 fraction triggers a warning, but local concentrations can still exceed it.
 
+### Initial settling
+
+In **Initialise Fields → Volume Fractions**, choose **Initial distribution**
+and enter the overall suspension fraction. A mean of 0.20 with a bed solids
+fraction of 0.60 fills one third of the volume. Automatic uses the configured
+maximum, or 0.60 when the maximum is 1 to leave room for carrier fluid.
+
+For MPPIC choose **Fluid volume → Initial distribution** in the particle panel.
+Number density applies to the whole mesh. FOAM-Plus rounds to whole parcels
+and fills cells from the selected side up to their packing capacity. Parcels
+in the same cell start at its centre. Choose fewer particles per parcel if
+the mesh cannot accommodate the requested number.
+
 ### Outlet filters
 
 For OpenCFD `driftFluxFoam` and two-fluid `interFoam` on static meshes, enable **Filter outlet** on an explicit outlet and
@@ -41,7 +54,7 @@ patch interaction model and requires no compilation.
 Use `MPPICFoam` (OpenCFD) to track particle parcels in a transient, laminar,
 single-phase flow on a static mesh. Double-click **MPPICFoam** in the analysis
 tree to set particle properties and choose manual injection points or a
-uniform distribution. Click **Open ParaView** to view the particles.
+uniform or settled distribution. Click **Open ParaView** to view the particles.
 
 ### Reacting flow
 

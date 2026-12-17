@@ -8,6 +8,7 @@ import os
 
 import FreeCAD
 from FoamPlus import CfdTools
+from FoamPlus.Solve import InitialFill
 
 if FreeCAD.GuiUp:
     import FreeCADGui
@@ -56,6 +57,17 @@ def particleSettings(values):
         density = values["MppicNumberDensity"]
         if not math.isfinite(density) or density <= 0:
             raise ValueError("Enter a positive particle number density in particles/cm³.")
+        side = values.get("MppicSettlingSide", "Uniform")
+        if side != "Uniform":
+            particle_volume = math.pi * diameter**3 / 6
+            packing = values["MppicPackingFraction"]
+            if density * 1e6 * particle_volume > packing:
+                raise ValueError("Particle number density exceeds the maximum particle volume fraction.")
+            # Fixed parcel weight determines injected mass. Allrun writes the points after meshing.
+            return dict(VolumeInjection=False, Diameter=diameter, Count=0, Positions="", Mass=0,
+                        SettledInjection=dict(up=InitialFill.bed_axis(side), packing=packing,
+                                              density=density * 1e6 / values["MppicParticlesPerParcel"],
+                                              parcel_volume=particle_volume * values["MppicParticlesPerParcel"]))
         return {
             "VolumeInjection": True,
             "ParcelNumberDensity": density * 1e6 / values["MppicParticlesPerParcel"],
@@ -88,6 +100,8 @@ def _addProperties(obj):
     for name, default, label in VECTOR_FIELDS:
         add(obj, name, FreeCAD.Vector(*default), "App::PropertyVector", group, label)
     add(obj, "MppicInjectionMode", INJECTION_MODES, "App::PropertyEnumeration", group, "Parcel placement method")
+    add(obj, "MppicSettlingSide", InitialFill.SIDES, "App::PropertyEnumeration", group,
+        "Initial particle distribution for volume injection")
     add(obj, "MppicNumberDensity", 100.0, "App::PropertyFloat", group, "Physical particles per cubic centimetre")
     add(obj, "MppicPositions", "", "App::PropertyString", group, "Injection positions in mm, X Y Z per line")
 
@@ -240,9 +254,16 @@ class TaskPanelCfdMppic:
                 self.fields[name].append(component)
             form.addRow(label, row)
         self.mode = QtGui.QComboBox()
-        self.mode.addItems(INJECTION_MODES)
+        self.mode.addItems([INJECTION_MODES[0], "Fluid volume"])
+        self.side = QtGui.QComboBox()
+        self.side.addItems(InitialFill.SIDES)
+        self.side.setCurrentText(obj.MppicSettlingSide)
+        self.side.setToolTip("Number density is averaged over the entire mesh. Settled parcels fill cells "
+                             "from the selected side up to the maximum particle volume fraction.")
         self.mode.setCurrentIndex(INJECTION_MODES.index(obj.MppicInjectionMode))
         form.addRow("Injection distribution", self.mode)
+        sideLabel = QtGui.QLabel("Initial distribution")
+        form.addRow(sideLabel, self.side)
         self.numberDensity = QtGui.QLineEdit(str(obj.MppicNumberDensity))
         densityLabel = QtGui.QLabel("Number density (particles/cm³)")
         form.addRow(densityLabel, self.numberDensity)
@@ -254,7 +275,7 @@ class TaskPanelCfdMppic:
 
         def updateDistribution(index):
             uniform = index == 1
-            for widget in (densityLabel, self.numberDensity):
+            for widget in (densityLabel, self.numberDensity, sideLabel, self.side):
                 widget.setVisible(uniform)
             for widget in (pointsLabel, self.points):
                 widget.setVisible(not uniform)
@@ -298,6 +319,7 @@ class TaskPanelCfdMppic:
                 values["MppicImplicitPacking"] = self.packingModel.currentIndex() == 1
                 values["MppicInjectionMode"] = INJECTION_MODES[self.mode.currentIndex()]
                 if values["MppicInjectionMode"] == INJECTION_MODES[1]:
+                    values["MppicSettlingSide"] = self.side.currentText()
                     values["MppicNumberDensity"] = float(self.numberDensity.text())
                 else:
                     values["MppicPositions"] = self.points.toPlainText()

@@ -1203,6 +1203,24 @@ class CfdCaseWriterFoam:
         initial = settings['initialValues']
         method = initial.get('FillMethod', InitialFill.METHODS[0])
         settings['automaticFill'] = False
+        if settings['solver']['SolverName'] == 'MPPICFoam':
+            config = settings['mppic'].get('SettledInjection')
+            if config:
+                settings['automaticFill'] = True
+                settings['fillConfig'] = config
+            return
+        side = initial.get('SettlingSide', 'Uniform')
+        if self.physics_model.Phase == 'DriftFlux' and side != 'Uniform':
+            if any(z.VolumeFractionSpecified for z in self.initialisation_zone_objs):
+                raise ValueError('Disable volume fractions in initialisation zones before using a settled bed.')
+            phase = settings['fluidProperties'][0]['Name']
+            mean = initial['VolumeFractions'][phase]
+            key = 'DriftAlphaMax' if self.physics_model.SolverChoice == 'driftFluxFoam' else 'DriftPackingFraction'
+            packing = InitialFill.bed_fraction(mean, settings['physics'][key], initial.get('BedFraction', 0))
+            settings['automaticFill'] = True
+            settings['fillConfig'] = dict(field='alpha.' + phase, first=True, up=InitialFill.bed_axis(side),
+                                          amount=100 * (mean / packing), percentage=True, packing=packing)
+            return
         if method == InitialFill.METHODS[0] or self.physics_model.Phase != 'FreeSurface':
             return
         if settings['solver']['SolverName'] != 'interFoam' or len(self.material_objs) != 2:

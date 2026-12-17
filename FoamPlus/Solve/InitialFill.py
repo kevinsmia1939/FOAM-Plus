@@ -13,6 +13,28 @@ METHODS = ['Uniform volume fraction', 'Fill by volume', 'Fill by percentage']
 DIRECTIONS = ['Automatic from gravity', '+X', '-X', '+Y', '-Y', '+Z', '-Z']
 
 
+BED_AXES = {'Bottom (-Z)': '+Z', 'Top (+Z)': '-Z', 'Left (-X)': '+X',
+            'Right (+X)': '-X', 'Front (-Y)': '+Y', 'Back (+Y)': '-Y'}
+SIDES = ['Uniform', *BED_AXES]
+
+
+def bed_axis(side):
+    # Sort from the chosen face towards the opposite side.
+    if side not in SIDES[1:]:
+        raise ValueError('Select a side for initial settling.')
+    return upward(BED_AXES[side], None)
+
+
+def bed_fraction(mean, limit, requested):
+    # A pure-solids cell would leave zero carrier mass in the drift stress equation.
+    packing = requested if requested != 0 else (limit if limit < 1 else 0.6)
+    if not 0 < packing < 1 or not packing <= limit <= 1:
+        raise ValueError('Bed fraction must be below 1 and at most the maximum solids fraction.')
+    if not 0 <= mean <= packing:
+        raise ValueError(f'Overall suspension fraction must be between 0 and the bed fraction ({packing:g}).')
+    return packing
+
+
 def upward(direction, gravity):
     if direction == DIRECTIONS[0]:
         length = math.hypot(*gravity)
@@ -90,7 +112,7 @@ def mesh_data(up):
             xyz = read_field(zero / 'C', 3)
             heights = array('d', (xyz[i]*up[0] + xyz[i+1]*up[1] + xyz[i+2]*up[2]
                                   for i in range(0, len(xyz), 3)))
-            return heights, volumes
+            return heights, volumes, xyz
         finally:
             for path in files:
                 if path in saved:
@@ -99,9 +121,64 @@ def mesh_data(up):
                     path.unlink()
 
 
-def initialise(field, first, up, amount, percentage):
-    heights, volumes = mesh_data(up)
+def parcel_counts(heights, volumes, density, parcel_volume, packing):
+    """Allocate whole parcels from one side, sharing the last layer by capacity."""
+    count = math.floor(math.fsum(volumes) * density + 0.5)
+    if count < 1:
+        raise ValueError('Settled injection rounds to zero parcels. Reduce particles per parcel.')
+    capacities = array('q', (math.floor(v * packing / parcel_volume) for v in volumes))
+    if sum(capacities) < count:
+        raise ValueError('Insufficient mesh capacity at maximum packing. Reduce particles per parcel or density.')
+    counts = array('q', [0]) * len(volumes)
+    order = sorted(range(len(volumes)), key=heights.__getitem__)
+    tolerance = (max(heights) - min(heights)) * 1e-10
+    start = 0
+    while count:
+        end = start + 1
+        # Unstructured cell centres rarely line up exactly. Share a shallow
+        # layer so a dilute bed does not collapse into the lowest single cell.
+        width = 0.5 * volumes[order[start]] ** (1 / 3)
+        limit = heights[order[start]] + max(tolerance, width)
+        while end < len(order) and heights[order[end]] <= limit:
+            end += 1
+        capacity = sum(capacities[order[j]] for j in range(start, end))
+        if capacity:
+            take = min(count, capacity)
+            cumulative = allocated = 0
+            for j in range(start, end):
+                cell = order[j]
+                cumulative += capacities[cell]
+                upto = (cumulative * take + capacity // 2) // capacity
+                counts[cell] = upto - allocated
+                allocated = upto
+            count -= take
+        start = end
+    return counts
+
+
+def settle_parcels(up, density, parcel_volume, packing):
+    heights, volumes, xyz = mesh_data(up)
+    counts = parcel_counts(heights, volumes, density, parcel_volume, packing)
+    path = Path('constant/mppicInjectionPoints')
+    tmp = path.with_suffix('.fill')
+    with tmp.open('w') as stream:
+        stream.write('FoamFile { version 2.0; format ascii; class vectorField; object mppicInjectionPoints; }\n')
+        stream.write(f'{sum(counts)}\n(\n')
+        for i, count in enumerate(counts):
+            if count:
+                point = '    (' + ' '.join(f'{v:.17g}' for v in xyz[3*i:3*i+3]) + ')\n'
+                stream.writelines(point for _ in range(count))
+        stream.write(')\n')
+    tmp.replace(path)
+    print(f'Initial settled bed: {sum(counts)} parcels at maximum fraction {packing:g}')
+
+
+def initialise(field, first, up, amount, percentage, packing=1.0):
+    heights, volumes, _ = mesh_data(up)
     alpha = fractions(heights, volumes, amount, percentage)
+    if packing != 1.0:
+        for i in range(len(alpha)):
+            alpha[i] *= packing
     # interFoam only stores the first phase. The second is its complement.
     path = Path('0') / field
     text = path.read_text()
@@ -120,4 +197,8 @@ def initialise(field, first, up, amount, percentage):
 
 
 if __name__ == '__main__':
-    initialise(**json.loads(Path('system/initialFill.json').read_text()))
+    config = json.loads(Path('system/initialFill.json').read_text())
+    if 'parcel_volume' in config:
+        settle_parcels(**config)
+    else:
+        initialise(**config)
