@@ -4,6 +4,15 @@ FOAM+ is a fork of [CfdOF](https://github.com/jaheyns/CfdOF), a FreeCAD
 workbench for setting up and running OpenFOAM simulations. The default branch
 is `experimental`.
 
+## Parallel defaults
+
+New solvers, snappyHexMesh and cfMesh use one process per logical CPU
+available to FreeCAD. On a single CPU, the solver runs in serial. Gmsh
+uses automatic threading. Saved process and thread counts are preserved.
+
+If a small cfMesh case fails with many processes, set **Number of processes**
+to 1 and leave threads on **Automatic** to use all CPUs in a single process.
+
 ## Refining a snappyHexMesh mesh
 
 Choose **snappyHexMesh**, create a **Mesh refinement**, and select **Surface refinement**

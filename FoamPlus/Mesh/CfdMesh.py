@@ -28,6 +28,7 @@ import FreeCAD
 import FreeCADGui
 
 from FoamPlus import CfdTools
+from FoamPlus.Parallel import availableCpus
 from FoamPlus.CfdTools import addObjectProperty
 
 MESHER_DESCRIPTIONS = ["cfMesh", "snappyHexMesh", "gmsh (tetrahedral)", "gmsh (polyhedral)"]
@@ -165,7 +166,7 @@ class CfdMesh:
         addObjectProperty(
             obj,
             "NumberOfProcesses",
-            1,
+            availableCpus(),
             "App::PropertyInteger",
             "",
             QT_TRANSLATE_NOOP(

@@ -436,7 +436,9 @@
           </widget>
          </item>
          <item row="0" column="2">
-          <widget class="QSpinBox" name="if_NumberOfProcesses"/>
+          <widget class="QSpinBox" name="if_NumberOfProcesses">
+           <property name="maximum"><number>2147483647</number></property>
+          </widget>
          </item>
         </layout>
        </widget>
@@ -470,7 +472,9 @@
           </widget>
          </item>
          <item row="0" column="2">
-          <widget class="QSpinBox" name="if_NumberOfThreads"/>
+          <widget class="QSpinBox" name="if_NumberOfThreads">
+           <property name="maximum"><number>2147483647</number></property>
+          </widget>
          </item>
         </layout>
        </widget>

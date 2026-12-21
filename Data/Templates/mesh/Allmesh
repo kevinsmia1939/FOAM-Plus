@@ -22,7 +22,12 @@ runParallel()
     export OMPI_MCA_btl_vader_single_copy_mechanism=none  # Workaround for open-mpi/docker bug
 %{%(hostFileRequired%)
 %:False
-    mpiexec %(MPIOptionsOMPI%) -np $nproc "$exe" -parallel "$@" 1> >(tee -a log."$sol") 2> >(tee -a log."$sol" >&2)
+    # Open MPI counts physical cores as slots unless hardware threads are enabled.
+    local mpiOptions=(%(MPIOptionsOMPI%))
+    if [[ ${#mpiOptions[@]} == 0 ]] && mpiexec --version 2>&1 | grep -Eq 'Open MPI|OpenRTE'; then
+        mpiOptions=(--use-hwthread-cpus)
+    fi
+    mpiexec "${mpiOptions[@]}" -np $nproc "$exe" -parallel "$@" 1> >(tee -a log."$sol") 2> >(tee -a log."$sol" >&2)
 %:True
     mpiexec %(MPIOptionsOMPI%) --hostfile %(hostFileName%) -np $nproc "$exe" -parallel "$@" 1> >(tee -a log."$sol") 2> >(tee -a log."$sol" >&2)
 %}

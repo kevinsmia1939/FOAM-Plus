@@ -32,6 +32,7 @@ import os.path
 import FreeCAD
 
 from FoamPlus import CfdTools
+from FoamPlus.Parallel import availableCpus
 from FoamPlus.CfdTimePlot import TimePlot
 from FoamPlus.CfdTools import addObjectProperty
 
@@ -100,10 +101,11 @@ class CfdSolverFoam(object):
                 "App::Property", "Name of case directory where the input files are written"
             ),
         )
+        cores = availableCpus()
         addObjectProperty(
             obj,
             "Parallel",
-            True,
+            cores > 1,
             "App::PropertyBool",
             "Solver",
             QT_TRANSLATE_NOOP("App::Property", "Parallel analysis on multiple CPU cores"),
@@ -111,7 +113,7 @@ class CfdSolverFoam(object):
         addObjectProperty(
             obj,
             "ParallelCores",
-            4,
+            cores,
             "App::PropertyInteger",
             "Solver",
             QT_TRANSLATE_NOOP("App::Property", "Number of cores on which to run parallel analysis"),

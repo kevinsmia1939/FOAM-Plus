@@ -30,6 +30,7 @@ from FreeCAD import Units
 import os
 import tempfile
 from FoamPlus import CfdTools
+from FoamPlus.Parallel import availableCpus
 from FoamPlus.Mesh import CfdMesh, SnappyRefinement
 import math
 import MeshPart
@@ -889,7 +890,7 @@ class CfdMeshTools:
                         self.settings['FoamVersion'] = os.path.split(dir.name)[-1].lstrip('OpenFOAM-')
                         break
 
-        if self.mesh_obj.NumberOfProcesses <= 1:
+        if self.mesh_obj.MeshUtility not in ('cfMesh', 'snappyHexMesh') or self.mesh_obj.NumberOfProcesses <= 1:
             self.settings['ParallelMesh'] = False
             self.settings['NumberOfProcesses'] = 1
         else:
@@ -928,8 +929,7 @@ def writeSurfaceMeshFromShape(shape, path, name, mesh_obj):
             shape.exportBrep(os.path.join(tmpdirname, name+'.brep'))
             # Run gmsh...
             if max_num_threads < 1:
-                import multiprocessing
-                max_num_threads = multiprocessing.cpu_count()  # This is the virtual CPU count, i.e. max num threads
+                max_num_threads = availableCpus()
             proc = CfdTools.startGmsh(
                 tmpdirname, ['-nt', str(max_num_threads), '-', name+'.geo'], (lambda msg: CfdTools.cfdMessage(msg+'\n')))
             if not proc.waitForFinished():

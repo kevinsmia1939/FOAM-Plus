@@ -110,7 +110,10 @@ class TaskPanelCfdMesh:
         self.form.radio_implicit_edge_detection.setToolTip("Find surface edges using implicit detection")
 
         self.form.if_NumberOfProcesses.setToolTip("Number of parallel processes")
-        self.form.if_NumberOfThreads.setToolTip("Number of parallel threads per process.\n0 means use all available (if NumberOfProcesses = 1) or use 1 (if NumberOfProcesses > 1)")
+        self.form.if_NumberOfThreads.setSpecialValueText("Automatic")
+        self.form.if_NumberOfThreads.setToolTip(
+            "Automatic uses all available CPUs for Gmsh or single-process cfMesh, "
+            "and one thread per process for parallel cfMesh.")
 
         self.initMeshCaseControls()
         self.load()
@@ -505,6 +508,8 @@ class TaskPanelCfdMesh:
             self.form.pb_load_mesh.setEnabled(True)
         else:
             self.consoleMessage("Meshing exited with error", 'Error')
+            if self.mesh_obj.MeshUtility == 'cfMesh' and self.mesh_obj.NumberOfProcesses > 1:
+                self.consoleMessage("For small cfMesh cases, try one process with automatic threading.")
             self.form.pb_run_mesh.setEnabled(True)
             self.form.pb_stop_mesh.setEnabled(False)
             self.form.pb_write_mesh.setEnabled(True)
