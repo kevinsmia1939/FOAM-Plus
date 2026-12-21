@@ -2,218 +2,218 @@
 <!DOCTYPE TS>
 <TS version="2.1" language="pl" sourcelanguage="en_US">
 <context>
-    <name>CfdOF_Analysis</name>
+    <name>FoamPlus_Analysis</name>
     <message>
-        <location filename="../CfdOF/CfdAnalysis.py" line="94"/>
+        <location filename="../FoamPlus/CfdAnalysis.py" line="94"/>
         <source>Analysis container</source>
         <translation>Kontroler analizy</translation>
     </message>
     <message>
-        <location filename="../CfdOF/CfdAnalysis.py" line="96"/>
+        <location filename="../FoamPlus/CfdAnalysis.py" line="96"/>
         <source>Creates an analysis container with a CFD solver</source>
         <translation>Tworzy analizę z domyślnym solverem</translation>
     </message>
 </context>
 <context>
-    <name>CfdOF_DynamicMeshInterfaceRefinement</name>
+    <name>FoamPlus_DynamicMeshInterfaceRefinement</name>
     <message>
-        <location filename="../CfdOF/Mesh/CfdDynamicMeshRefinement.py" line="86"/>
+        <location filename="../FoamPlus/Mesh/CfdDynamicMeshRefinement.py" line="86"/>
         <source>Interface dynamic refinement</source>
         <translation>Dynamiczne zagęszczenie interfejsu siatki</translation>
     </message>
     <message>
-        <location filename="../CfdOF/Mesh/CfdDynamicMeshRefinement.py" line="88"/>
+        <location filename="../FoamPlus/Mesh/CfdDynamicMeshRefinement.py" line="88"/>
         <source>Activates adaptive mesh refinement at free-surface interfaces</source>
         <translation>Aktywuje adaptacyjne zagęszczenie siatki na interfejsach wolnej powierzchni</translation>
     </message>
 </context>
 <context>
-    <name>CfdOF_DynamicMeshShockRefinement</name>
+    <name>FoamPlus_DynamicMeshShockRefinement</name>
     <message>
-        <location filename="../CfdOF/Mesh/CfdDynamicMeshRefinement.py" line="139"/>
+        <location filename="../FoamPlus/Mesh/CfdDynamicMeshRefinement.py" line="139"/>
         <source>Shockwave dynamic refinement</source>
         <translation>Dynamiczne zagęszczenie fali uderzeniowej</translation>
     </message>
     <message>
-        <location filename="../CfdOF/Mesh/CfdDynamicMeshRefinement.py" line="141"/>
+        <location filename="../FoamPlus/Mesh/CfdDynamicMeshRefinement.py" line="141"/>
         <source>Activates adaptive mesh refinement for shocks</source>
         <translation>Aktywuje dynamiczne zagęszczenie siatki dla fal uderzeniowych</translation>
     </message>
 </context>
 <context>
-    <name>CfdOF_FluidBoundary</name>
+    <name>FoamPlus_FluidBoundary</name>
     <message>
-        <location filename="../CfdOF/Solve/CfdFluidBoundary.py" line="238"/>
+        <location filename="../FoamPlus/Solve/CfdFluidBoundary.py" line="238"/>
         <source>Fluid boundary</source>
         <translation>Brzeg płynu</translation>
     </message>
     <message>
-        <location filename="../CfdOF/Solve/CfdFluidBoundary.py" line="240"/>
+        <location filename="../FoamPlus/Solve/CfdFluidBoundary.py" line="240"/>
         <source>Creates a CFD fluid boundary</source>
         <translation>Tworzy brzeg płynu</translation>
     </message>
 </context>
 <context>
-    <name>CfdOF_FluidMaterial</name>
+    <name>FoamPlus_FluidMaterial</name>
     <message>
-        <location filename="../CfdOF/Solve/CfdFluidMaterial.py" line="52"/>
-        <location filename="../CfdOF/Solve/CfdFluidMaterial.py" line="51"/>
+        <location filename="../FoamPlus/Solve/CfdFluidMaterial.py" line="52"/>
+        <location filename="../FoamPlus/Solve/CfdFluidMaterial.py" line="51"/>
         <source>Add fluid properties</source>
         <translation>Dodaj właściwości płynu</translation>
     </message>
 </context>
 <context>
-    <name>CfdOF_GroupDynamicMeshRefinement</name>
+    <name>FoamPlus_GroupDynamicMeshRefinement</name>
     <message>
-        <location filename="../CfdOF/Mesh/CfdDynamicMeshRefinement.py" line="42"/>
+        <location filename="../FoamPlus/Mesh/CfdDynamicMeshRefinement.py" line="42"/>
         <source>Dynamic mesh refinement</source>
         <translation>Dynamiczne zagęszczenie siatki</translation>
     </message>
     <message>
-        <location filename="../CfdOF/Mesh/CfdDynamicMeshRefinement.py" line="44"/>
+        <location filename="../FoamPlus/Mesh/CfdDynamicMeshRefinement.py" line="44"/>
         <source>Allows adaptive refinement of the mesh</source>
         <translation>Pozwala na adaptacyjne zagęszczenie siatki</translation>
     </message>
 </context>
 <context>
-    <name>CfdOF_InitialisationZone</name>
+    <name>FoamPlus_InitialisationZone</name>
     <message>
-        <location filename="../CfdOF/Solve/CfdZone.py" line="89"/>
+        <location filename="../FoamPlus/Solve/CfdZone.py" line="89"/>
         <source>Initialisation zone</source>
         <translation>Strefa inicjalizacji</translation>
     </message>
     <message>
-        <location filename="../CfdOF/Solve/CfdZone.py" line="91"/>
+        <location filename="../FoamPlus/Solve/CfdZone.py" line="91"/>
         <source>Select and create an initialisation zone</source>
         <translation>Umożliwia wybór i utworzenie strefy inicjalizacji</translation>
     </message>
 </context>
 <context>
-    <name>CfdOF_InitialiseInternal</name>
+    <name>FoamPlus_InitialiseInternal</name>
     <message>
-        <location filename="../CfdOF/Solve/CfdInitialiseFlowField.py" line="53"/>
+        <location filename="../FoamPlus/Solve/CfdInitialiseFlowField.py" line="53"/>
         <source>Initialise</source>
         <translation>Inicjalizuj</translation>
     </message>
     <message>
-        <location filename="../CfdOF/Solve/CfdInitialiseFlowField.py" line="55"/>
+        <location filename="../FoamPlus/Solve/CfdInitialiseFlowField.py" line="55"/>
         <source>Initialise internal flow variables based on the selected physics model</source>
         <translation>Inicjuje zmienne przepływu wewnętrznego na podstawie wybranego modelu fizycznego</translation>
     </message>
 </context>
 <context>
-    <name>CfdOF_MeshFromShape</name>
+    <name>FoamPlus_MeshFromShape</name>
     <message>
-        <location filename="../CfdOF/Mesh/CfdMesh.py" line="48"/>
+        <location filename="../FoamPlus/Mesh/CfdMesh.py" line="48"/>
         <source>CFD mesh</source>
         <translation>Siatka CFD</translation>
     </message>
     <message>
-        <location filename="../CfdOF/Mesh/CfdMesh.py" line="50"/>
+        <location filename="../FoamPlus/Mesh/CfdMesh.py" line="50"/>
         <source>Create a mesh using cfMesh, snappyHexMesh or gmsh</source>
         <translation>Tworzy siatkę używając cfMesh, snappyHexMesh lub gmsh</translation>
     </message>
 </context>
 <context>
-    <name>CfdOF_MeshRegion</name>
+    <name>FoamPlus_MeshRegion</name>
     <message>
-        <location filename="../CfdOF/Mesh/CfdMeshRefinement.py" line="61"/>
+        <location filename="../FoamPlus/Mesh/CfdMeshRefinement.py" line="61"/>
         <source>Mesh refinement</source>
         <translation>Zagęszczenie siatki</translation>
     </message>
     <message>
-        <location filename="../CfdOF/Mesh/CfdMeshRefinement.py" line="63"/>
+        <location filename="../FoamPlus/Mesh/CfdMeshRefinement.py" line="63"/>
         <source>Creates a mesh refinement</source>
         <translation>Dodaje zagęszczenie siatki</translation>
     </message>
 </context>
 <context>
-    <name>CfdOF_OpenPreferences</name>
+    <name>FoamPlus_OpenPreferences</name>
     <message>
-        <location filename="../CfdOF/CfdOpenPreferencesPage.py" line="32"/>
+        <location filename="../FoamPlus/CfdOpenPreferencesPage.py" line="32"/>
         <source>Open preferences</source>
         <translation>Przejdź do ustawień</translation>
     </message>
     <message>
-        <location filename="../CfdOF/CfdOpenPreferencesPage.py" line="34"/>
-        <source>Opens the CfdOF preferences page</source>
-        <translation>Otwiera stronę preferencji środowiska pracy CfdOF.</translation>
+        <location filename="../FoamPlus/CfdOpenPreferencesPage.py" line="34"/>
+        <source>Opens the FOAM-Plus preferences page</source>
+        <translation>Otwiera stronę preferencji środowiska pracy FOAM-Plus.</translation>
     </message>
 </context>
 <context>
-    <name>CfdOF_PhysicsModel</name>
+    <name>FoamPlus_PhysicsModel</name>
     <message>
-        <location filename="../CfdOF/Solve/CfdPhysicsSelection.py" line="52"/>
+        <location filename="../FoamPlus/Solve/CfdPhysicsSelection.py" line="52"/>
         <source>Select models</source>
         <translation>Wybierz modele</translation>
     </message>
     <message>
-        <location filename="../CfdOF/Solve/CfdPhysicsSelection.py" line="54"/>
+        <location filename="../FoamPlus/Solve/CfdPhysicsSelection.py" line="54"/>
         <source>Select the physics model</source>
         <translation>Umożliwia wybór modelu fizyki</translation>
     </message>
 </context>
 <context>
-    <name>CfdOF_PorousZone</name>
+    <name>FoamPlus_PorousZone</name>
     <message>
-        <location filename="../CfdOF/Solve/CfdZone.py" line="69"/>
+        <location filename="../FoamPlus/Solve/CfdZone.py" line="69"/>
         <source>Porous zone</source>
         <translation>Strefa porowata</translation>
     </message>
     <message>
-        <location filename="../CfdOF/Solve/CfdZone.py" line="71"/>
+        <location filename="../FoamPlus/Solve/CfdZone.py" line="71"/>
         <source>Select and create a porous zone</source>
         <translation>Umożliwia utworzenie strefy porowatej</translation>
     </message>
 </context>
 <context>
-    <name>CfdOF_ReloadWorkbench</name>
+    <name>FoamPlus_ReloadWorkbench</name>
     <message>
-        <location filename="../CfdOF/CfdReloadWorkbench.py" line="36"/>
-        <source>Reload CfdOF workbench</source>
-        <translation>Przeładuj środowisko CfdOF</translation>
+        <location filename="../FoamPlus/CfdReloadWorkbench.py" line="36"/>
+        <source>Reload FOAM-Plus workbench</source>
+        <translation>Przeładuj środowisko FOAM-Plus</translation>
     </message>
     <message>
-        <location filename="../CfdOF/CfdReloadWorkbench.py" line="38"/>
+        <location filename="../FoamPlus/CfdReloadWorkbench.py" line="38"/>
         <source>Reload source files from disk</source>
         <translation>Przeładuj pliki źródłowe z dysku</translation>
     </message>
 </context>
 <context>
-    <name>CfdOF_ReportingFunctions</name>
+    <name>FoamPlus_ReportingFunctions</name>
     <message>
-        <location filename="../CfdOF/PostProcess/CfdReportingFunction.py" line="57"/>
+        <location filename="../FoamPlus/PostProcess/CfdReportingFunction.py" line="57"/>
         <source>Reporting function</source>
         <translation>Funkcja raportowania</translation>
     </message>
     <message>
-        <location filename="../CfdOF/PostProcess/CfdReportingFunction.py" line="59"/>
+        <location filename="../FoamPlus/PostProcess/CfdReportingFunction.py" line="59"/>
         <source>Create a reporting function for the current case</source>
         <translation>Tworzy funkcję raportującą dla aktualnego przypadku</translation>
     </message>
 </context>
 <context>
-    <name>CfdOF_ScalarTransportFunctions</name>
+    <name>FoamPlus_ScalarTransportFunctions</name>
     <message>
-        <location filename="../CfdOF/Solve/CfdScalarTransportFunction.py" line="50"/>
+        <location filename="../FoamPlus/Solve/CfdScalarTransportFunction.py" line="50"/>
         <source>Cfd scalar transport function</source>
         <translation>Funkcja transportu skalarnego</translation>
     </message>
     <message>
-        <location filename="../CfdOF/Solve/CfdScalarTransportFunction.py" line="52"/>
+        <location filename="../FoamPlus/Solve/CfdScalarTransportFunction.py" line="52"/>
         <source>Create a scalar transport function</source>
         <translation>Tworzy funkcję transportu skalarnego</translation>
     </message>
 </context>
 <context>
-    <name>CfdOF_SolverControl</name>
+    <name>FoamPlus_SolverControl</name>
     <message>
-        <location filename="../CfdOF/Solve/CfdSolverFoam.py" line="52"/>
+        <location filename="../FoamPlus/Solve/CfdSolverFoam.py" line="52"/>
         <source>Solver job control</source>
         <translation>Uruchom kontrolę pracy solvera</translation>
     </message>
     <message>
-        <location filename="../CfdOF/Solve/CfdSolverFoam.py" line="54"/>
+        <location filename="../FoamPlus/Solve/CfdSolverFoam.py" line="54"/>
         <source>Edit properties and run solver</source>
         <translation>Umożliwia edycję właściwości i uruchamia solver</translation>
     </message>
@@ -362,7 +362,7 @@ Użyj &quot;.&quot; aby wskazać lokalizację aktualnie zapisanego dokumentu lub
 <context>
     <name>Console</name>
     <message>
-        <location filename="../CfdOF/Solve/CfdFluidMaterial.py" line="58"/>
+        <location filename="../FoamPlus/Solve/CfdFluidMaterial.py" line="58"/>
         <source>Set fluid properties 
 </source>
         <translation>Ustawianie właściwości płynu 
@@ -1615,13 +1615,13 @@ używana do dopasowania korelacji liczbą Reynoldsa.</translation>
         <location filename="../InitGui.py" line="107"/>
         <location filename="../InitGui.py" line="102"/>
         <location filename="../InitGui.py" line="43"/>
-        <source>CfdOF</source>
-        <translation>CfdOF</translation>
+        <source>FOAM-Plus</source>
+        <translation>FOAM-Plus</translation>
     </message>
     <message>
         <location filename="../InitGui.py" line="44"/>
-        <source>CfdOF workbench</source>
-        <translation>Środowisko pracy do analiz CfdOF</translation>
+        <source>FOAM-Plus workbench</source>
+        <translation>Środowisko pracy do analiz FOAM-Plus</translation>
     </message>
     <message>
         <location filename="../InitGui.py" line="90"/>
@@ -1632,8 +1632,8 @@ używana do dopasowania korelacji liczbą Reynoldsa.</translation>
         <location filename="../InitGui.py" line="109"/>
         <location filename="../InitGui.py" line="106"/>
         <location filename="../InitGui.py" line="104"/>
-        <source>&amp;CfdOF</source>
-        <translation>&amp;CfdOF</translation>
+        <source>&amp;FOAM-Plus</source>
+        <translation>&amp;FOAM-Plus</translation>
     </message>
 </context>
 </TS>

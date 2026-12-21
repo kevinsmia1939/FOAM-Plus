@@ -2,11 +2,11 @@
 
 import FreeCAD as App
 
-from CfdOF import CfdAnalysis, CfdTools
-from CfdOF.Solve import CfdPhysicsSelection
-from CfdOF.Solve import CfdFluidMaterial
-from CfdOF.Solve import CfdInitialiseFlowField
-from CfdOF.Solve import CfdSolverFoam
+from FoamPlus import CfdAnalysis, CfdTools
+from FoamPlus.Solve import CfdPhysicsSelection
+from FoamPlus.Solve import CfdFluidMaterial
+from FoamPlus.Solve import CfdInitialiseFlowField
+from FoamPlus.Solve import CfdSolverFoam
 
 analysis = CfdAnalysis.makeCfdAnalysis("CfdAnalysis")
 analysis.Label = "CfdAnalysis001"

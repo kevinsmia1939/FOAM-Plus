@@ -5,7 +5,7 @@
 # SPDX-FileCopyrightText: © 2017 Oliver Oxtoby (CSIR) <ooxtoby@csir.co.za>
 # SPDX-FileCopyrightText: © 2019 Oliver Oxtoby <oliveroxtoby@gmail.com>
 # SPDX-FileCopyrightText: © 2026 Kavin Teenakul <andythe_great@protonmail.com>
-# SPDX-FileNotice: Part of the CfdOF addon.
+# SPDX-FileNotice: Part of the FOAM-Plus addon.
 
 ################################################################################
 #                                                                              #
@@ -190,6 +190,7 @@ class TaskPanelCfdMesh:
         setQuantity(self.form.if_pointInMeshZ, point_in_mesh.get('z'))
 
         self.form.if_cellsbetweenlevels.setValue(self.mesh_obj.CellsBetweenLevels)
+        self.form.curvatureAngle.setValue(self.mesh_obj.ResolveFeatureAngle)
         self.form.if_edgerefine.setValue(self.mesh_obj.EdgeRefinement)
         self.form.radio_implicit_edge_detection.setChecked(self.mesh_obj.ImplicitEdgeDetection)
         self.form.radio_explicit_edge_detection.setChecked(not self.mesh_obj.ImplicitEdgeDetection)
@@ -239,6 +240,7 @@ class TaskPanelCfdMesh:
         storeIfChanged(self.mesh_obj, 'MeshUtility', CfdMesh.MESHERS[mesher_idx])
         storeIfChanged(self.mesh_obj, 'ElementDimension', CfdMesh.DIMENSION[mesher_idx])
         storeIfChanged(self.mesh_obj, 'CellsBetweenLevels', self.form.if_cellsbetweenlevels.value())
+        storeIfChanged(self.mesh_obj, 'ResolveFeatureAngle', self.form.curvatureAngle.value())
         storeIfChanged(self.mesh_obj, 'EdgeRefinement', self.form.if_edgerefine.value())
         storeIfChanged(self.mesh_obj, 'ConvertToDualMesh', CfdMesh.DUAL_CONVERSION[mesher_idx])
         storeIfChanged(self.mesh_obj, 'ImplicitEdgeDetection', self.form.radio_implicit_edge_detection.isChecked())

@@ -1,19 +1,19 @@
 # -*- coding: utf-8 -*-
 
-from CfdOF import CfdAnalysis
-from CfdOF import CfdTools
+from FoamPlus import CfdAnalysis
+from FoamPlus import CfdTools
 analysis = CfdAnalysis.makeCfdAnalysis('CfdAnalysis')
 CfdTools.setActiveAnalysis(analysis)
-from CfdOF.Solve import CfdPhysicsSelection
+from FoamPlus.Solve import CfdPhysicsSelection
 analysis.addObject(CfdPhysicsSelection.makeCfdPhysicsSelection())
-from CfdOF.Solve import CfdFluidMaterial
+from FoamPlus.Solve import CfdFluidMaterial
 analysis.addObject(CfdFluidMaterial.makeCfdFluidMaterial('FluidProperties'))
-from CfdOF.Solve import CfdInitialiseFlowField
+from FoamPlus.Solve import CfdInitialiseFlowField
 analysis.addObject(CfdInitialiseFlowField.makeCfdInitialFlowField())
-from CfdOF.Solve import CfdSolverFoam
+from FoamPlus.Solve import CfdSolverFoam
 analysis.addObject(CfdSolverFoam.makeCfdSolverFoam())
-from CfdOF.Solve import CfdFluidBoundary
-from CfdOF import CfdTools
+from FoamPlus.Solve import CfdFluidBoundary
+from FoamPlus import CfdTools
 CfdTools.getActiveAnalysis().addObject(CfdFluidBoundary.makeCfdFluidBoundary())
 App.ActiveDocument.CfdFluidBoundary.Label = 'inlet'
 FreeCAD.ActiveDocument.CfdFluidBoundary.BoundaryType = 'inlet'
@@ -44,7 +44,7 @@ App.ActiveDocument.CfdFluidBoundary003.DefaultBoundary = True
 FreeCAD.ActiveDocument.recompute()
 App.ActiveDocument.PhysicsModel.Time = 'Transient'
 App.ActiveDocument.PhysicsModel.gy = '-9800.0 mm/s^2'
-from CfdOF.Mesh import CfdMesh
+from FoamPlus.Mesh import CfdMesh
 CfdMesh.makeCfdMesh('Cut_Mesh')
 App.ActiveDocument.ActiveObject.Part = App.ActiveDocument.Cut
 CfdTools.getActiveAnalysis().addObject(App.ActiveDocument.ActiveObject)

@@ -5,9 +5,9 @@ FreeCAD.ActiveDocument.getObject("Sphere").Placement = App.Placement(App.Vector(
 FreeCAD.ActiveDocument.getObject("Sphere").Radius = '800 mm'
 App.ActiveDocument.recompute()
 
-Gui.activateWorkbench("CfdOFWorkbench")
+Gui.activateWorkbench("FoamPlusWorkbench")
 
-from CfdOF.Mesh import CfdMeshRefinement
+from FoamPlus.Mesh import CfdMeshRefinement
 CfdMeshRefinement.makeCfdMeshRefinement(App.ActiveDocument.Compound001_Mesh)
 FreeCAD.ActiveDocument.MeshRefinement001.ShapeRefs = [
 (FreeCAD.ActiveDocument.getObject('Sphere'), ('Solid1'))]

@@ -1,8 +1,8 @@
 # make the main mesh
-from CfdOF.Mesh import CfdMesh
+from FoamPlus.Mesh import CfdMesh
 CfdMesh.makeCfdMesh('Body004_Mesh')
 App.ActiveDocument.ActiveObject.Part = App.ActiveDocument.Body004
-from CfdOF import CfdTools
+from FoamPlus import CfdTools
 CfdTools.getActiveAnalysis().addObject(App.ActiveDocument.ActiveObject)
 App.ActiveDocument.Body004_Mesh.CharacteristicLengthMax = '3 mm'
 App.ActiveDocument.Body004_Mesh.MeshUtility = 'snappyHexMesh'

@@ -1,6 +1,6 @@
 ---
 name: Feature request
-about: Please use this to request additions or enhancements you would like to see in CfdOF
+about: Please use this to request additions or enhancements you would like to see in FOAM-Plus
 title: Feature request
 labels: ''
 assignees: ''

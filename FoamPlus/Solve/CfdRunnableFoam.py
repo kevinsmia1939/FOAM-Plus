@@ -5,7 +5,7 @@
 # SPDX-FileCopyrightText: © 2017 Johan Heyns (CSIR) <jheyns@csir.co.za>
 # SPDX-FileCopyrightText: © 2022 Jonathan Bergh <bergh.jonathan@gmail.com>
 # SPDX-FileCopyrightText: © 2019 Oliver Oxtoby <oliveroxtoby@gmail.com>
-# SPDX-FileNotice: Part of the CfdOF addon.
+# SPDX-FileNotice: Part of the FOAM-Plus addon.
 
 ################################################################################
 #                                                                              #
@@ -156,7 +156,7 @@ class CfdRunnableFoam(CfdRunnable):
             self.solver.Proxy.probes_plotters[pn].reInitialise(self.analysis)
 
 
-    def getSolverCmd(self, case_dir):
+    def getSolverCmd(self, case_dir, resume=False):
         self.initResiduals()
         self.initMonitors()
 
@@ -164,6 +164,8 @@ class CfdRunnableFoam(CfdRunnable):
         with CfdTools.useFoamDirectory(CfdTools.getFoamDir(CfdTools.foamSolver(self.analysis))):
             runtime = CfdTools.getFoamRuntime()
             script = 'Allrun.bat' if runtime == "MinGW" or runtime.startswith('BlueCFD') else './Allrun'
+            if resume:
+                script = 'Allrun.bat -Resume' if script == 'Allrun.bat' else 'bash Allrun resume'
             return CfdTools.makeRunCommand(script, case_dir, source_env=False)
 
     def processResidualOutput(self, text):

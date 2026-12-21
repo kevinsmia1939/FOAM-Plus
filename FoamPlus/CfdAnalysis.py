@@ -4,7 +4,7 @@
 # SPDX-FileCopyrightText: © 2017 Alfred Bogaers (CSIR) <abogaers@csir.co.za>
 # SPDX-FileCopyrightText: © 2019 Oliver Oxtoby <oliveroxtoby@gmail.com>
 # SPDX-FileCopyrightText: © 2024 Jonathan Bergh <bergh.jonathan@gmail.com>
-# SPDX-FileNotice: Part of the CfdOF addon.
+# SPDX-FileNotice: Part of the FOAM-Plus addon.
 
 ################################################################################
 #                                                                              #
@@ -158,16 +158,16 @@ class _CfdAnalysis:
 
 
 class CommandCfdAnalysis:
-    """ The CfdOF_Analysis command definition """
+    """ The FoamPlus_Analysis command definition """
     def __init__(self):
         pass
 
     def GetResources(self):
         icon_path = os.path.join(CfdTools.getModulePath(), "Gui", "Icons", "cfd_analysis.svg")
         return {'Pixmap': icon_path,
-                'MenuText': QT_TRANSLATE_NOOP("CfdOF_Analysis", "Analysis container"),
+                'MenuText': QT_TRANSLATE_NOOP("FoamPlus_Analysis", "Analysis container"),
                 'Accel': "N, C",
-                'ToolTip': QT_TRANSLATE_NOOP("CfdOF_Analysis", "Creates an analysis container with a CFD solver")}
+                'ToolTip': QT_TRANSLATE_NOOP("FoamPlus_Analysis", "Creates an analysis container with a CFD solver")}
 
     def IsActive(self):
         return FreeCAD.ActiveDocument is not None
@@ -226,8 +226,8 @@ class ViewProviderCfdAnalysis:
 
     def doubleClicked(self, vobj):
         if not CfdTools.getActiveAnalysis() == self.Object:
-            if FreeCADGui.activeWorkbench().name() != 'CfdOFWorkbench':
-                FreeCADGui.activateWorkbench("CfdOFWorkbench")
+            if FreeCADGui.activeWorkbench().name() != 'FoamPlusWorkbench':
+                FreeCADGui.activateWorkbench("FoamPlusWorkbench")
             CfdTools.setActiveAnalysis(self.Object)
             return True
         return True

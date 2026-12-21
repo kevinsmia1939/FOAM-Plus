@@ -1,8 +1,8 @@
-from CfdOF.Mesh import CfdMesh
+from FoamPlus.Mesh import CfdMesh
 
 CfdMesh.makeCfdMesh('Box_Mesh')
 App.ActiveDocument.ActiveObject.Part = App.ActiveDocument.Box
-from CfdOF import CfdTools
+from FoamPlus import CfdTools
 CfdTools.getActiveAnalysis().addObject(App.ActiveDocument.ActiveObject)
 App.ActiveDocument.Box_Mesh.CharacteristicLengthMax = '2.0 mm'
 App.ActiveDocument.Box_Mesh.MeshUtility = 'gmsh'

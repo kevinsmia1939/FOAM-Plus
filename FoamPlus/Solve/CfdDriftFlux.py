@@ -6,6 +6,7 @@ import os
 
 import FreeCAD
 from FoamPlus import CfdTools
+from FoamPlus.Solve import InitialFill
 
 if FreeCAD.GuiUp:
     import FreeCADGui
@@ -163,8 +164,8 @@ class CommandCfdDriftFluxSetup:
     def GetResources(self):
         return {
             "Pixmap": os.path.join(CfdTools.getModulePath(), "Gui", "Icons", "driftflux.svg"),
-            "MenuText": FreeCAD.Qt.QT_TRANSLATE_NOOP("CfdOF_DriftFluxSetup", "Drift flux setup"),
-            "ToolTip": FreeCAD.Qt.QT_TRANSLATE_NOOP("CfdOF_DriftFluxSetup", "Configure settling and packing for drift-flux solvers"),
+            "MenuText": FreeCAD.Qt.QT_TRANSLATE_NOOP("FoamPlus_DriftFluxSetup", "Drift flux setup"),
+            "ToolTip": FreeCAD.Qt.QT_TRANSLATE_NOOP("FoamPlus_DriftFluxSetup", "Configure settling and packing for drift-flux solvers"),
         }
 
     def IsActive(self):
@@ -273,6 +274,32 @@ class TaskPanelCfdDriftFlux:
             else:
                 widget.setValue(value)
 
+        # Keep the existing InitialiseFields properties as the single source
+        # of initial conditions for saved documents and the case writer.
+        self.initial = CfdTools.getInitialConditions(analysis)
+        self.fractions = dict(self.initial.VolumeFractions) if self.initial else {}
+        self.side = QtGui.QComboBox()
+        self.side.addItems(InitialFill.SIDES)
+        self.side.setCurrentText(getattr(self.initial, "SettlingSide", "Uniform"))
+        self.mean = QtGui.QDoubleSpinBox()
+        self.mean.setDecimals(12)
+        self.mean.setRange(0, 1)
+        self.mean.setSingleStep(0.01)
+        self.mean.setToolTip("Suspension volume divided by total fluid volume, averaged over the entire mesh.")
+        self.bed = QtGui.QDoubleSpinBox()
+        self.bed.setDecimals(6)
+        self.bed.setRange(0, 0.999999)
+        self.bed.setSingleStep(0.01)
+        self.bed.setSpecialValueText("Automatic")
+        self.bed.setValue(getattr(self.initial, "BedFraction", 0.0))
+        self.bed.setToolTip("Automatic uses the maximum solids fraction, or 0.6 when the maximum is 1.")
+        form.layout().insertRow(3, "Initial distribution", self.side)
+        form.layout().insertRow(4, "Overall volume fraction", self.mean)
+        form.layout().insertRow(5, "Bed solids fraction", self.bed)
+        self.side.currentIndexChanged.connect(self.updateUI)
+        self.loadFraction()
+        self.mean.valueChanged.connect(self.editFraction)
+
         self.openControls = {}
         if self.opencfd:
             for name, (default, label) in OPENCFD_FIELDS.items():
@@ -327,6 +354,18 @@ class TaskPanelCfdDriftFlux:
                                "Use FOAM-Plus → Add fluid properties to add a missing fluid.")
         form.setEnabled(active)
 
+    def loadFraction(self):
+        combo = self.form.suspensionFluid
+        self.mean.setEnabled(bool(combo.currentData()))
+        previous = self.mean.blockSignals(True)
+        try:
+            self.mean.setValue(FreeCAD.Units.Quantity(self.fractions.get(combo.currentText(), "0")).Value)
+        finally:
+            self.mean.blockSignals(previous)
+
+    def editFraction(self, value):
+        self.fractions[self.form.suspensionFluid.currentText()] = str(value)
+
     def selectFluid(self, selected, other):
         # Both menus have the same two fluids after the empty entry.
         index = selected.currentIndex()
@@ -335,11 +374,15 @@ class TaskPanelCfdDriftFlux:
             other.setCurrentIndex(3 - index if index > 0 else 0)
         finally:
             other.blockSignals(previous)
+        self.loadFraction()
         self.error.clear()
         self.updateUI()
 
     def updateUI(self, *_):
         form = self.form
+        settled = self.side.currentIndex() > 0
+        self.bed.setVisible(settled)
+        form.layout().labelForField(self.bed).setVisible(settled)
         sand = form.suspensionFluid.currentText().lower() == "sand"
         form.packingLabel.setText("Maximum sand fraction" if sand else "Maximum solids fraction")
         foundation_drift = self.foundation
@@ -415,6 +458,9 @@ class TaskPanelCfdDriftFlux:
                     options[name] = control.value()
             if self.opencfd:
                 openCfdSettings(dict(options, DriftExponent=form.driftExponent.value()))
+            if self.side.currentIndex():
+                limit = options["DriftAlphaMax"] if self.opencfd else form.packingFraction.value()
+                InitialFill.bed_fraction(self.mean.value(), limit, self.bed.value())
         except ValueError as err:
             self.error.setText(str(err))
             return False
@@ -427,6 +473,14 @@ class TaskPanelCfdDriftFlux:
         try:
             self.obj.SuspensionFluid = suspension
             self.obj.CarrierFluid = carrier
+            if self.initial is None and (self.side.currentIndex() or self.fractions):
+                from FoamPlus.Solve.CfdInitialiseFlowField import makeCfdInitialFlowField
+                self.initial = makeCfdInitialFlowField()
+                self.analysis.addObject(self.initial)
+            if self.initial is not None:
+                CfdTools.storeIfChanged(self.initial, "SettlingSide", self.side.currentText())
+                CfdTools.storeIfChanged(self.initial, "BedFraction", self.bed.value())
+                CfdTools.storeIfChanged(self.initial, "VolumeFractions", self.fractions)
             for name, value in options.items():
                 CfdTools.storeIfChanged(self.obj, name, value)
             for name, field in FIELDS.items():

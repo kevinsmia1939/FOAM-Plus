@@ -401,6 +401,24 @@
      <property name="verticalSpacing">
       <number>8</number>
      </property>
+     <item row="4" column="0" colspan="2">
+      <widget class="QPushButton" name="resetSolver">
+       <property name="text"><string>Reset</string></property>
+       <property name="toolTip"><string>Clear results and return to the initial fields</string></property>
+      </widget>
+     </item>
+     <item row="3" column="1" colspan="1">
+      <widget class="QPushButton" name="resumeSolver">
+       <property name="text"><string>Resume</string></property>
+       <property name="toolTip"><string>Continue the existing case from its latest saved time, ignoring pending setup changes</string></property>
+      </widget>
+     </item>
+     <item row="3" column="0" colspan="1">
+      <widget class="QPushButton" name="pauseSolver">
+       <property name="text"><string>Pause</string></property>
+       <property name="toolTip"><string>Save at the next solver step and exit</string></property>
+      </widget>
+     </item>
      <item row="2" column="1">
       <widget class="QPushButton" name="terminateSolver">
        <property name="enabled">
@@ -456,6 +474,12 @@
      <property name="verticalSpacing">
       <number>8</number>
      </property>
+     <item row="3" column="0" colspan="2">
+      <widget class="QCheckBox" name="writeYPlus">
+       <property name="text"><string>Write y+</string></property>
+       <property name="toolTip"><string>Save wall y+ at each output time for single-phase or multi-region RANS, LES and DES. Enable before writing the case.</string></property>
+      </widget>
+     </item>
      <item row="2" column="0">
       <widget class="QPushButton" name="pb_paraview">
        <property name="enabled">

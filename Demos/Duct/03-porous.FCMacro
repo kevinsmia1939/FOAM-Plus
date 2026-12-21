@@ -6,10 +6,10 @@ App.ActiveDocument.getObject("Cylinder").Height = '100 mm'
 App.ActiveDocument.getObject("Cylinder").Placement = App.Placement(App.Vector(100,100,100),App.Rotation(App.Vector(1,0,0),90))
 App.ActiveDocument.getObject("Cylinder").Radius = '45 mm'
 
-Gui.activateWorkbench("CfdOFWorkbench")
+Gui.activateWorkbench("FoamPlusWorkbench")
 
-from CfdOF.Solve import CfdZone
-from CfdOF import CfdTools
+from FoamPlus.Solve import CfdZone
+from FoamPlus import CfdTools
 CfdTools.getActiveAnalysis().addObject(CfdZone.makeCfdPorousZone())
 p = FreeCAD.ActiveDocument.PorousZone
 p.PorousCorrelation = 'DarcyForchheimer'

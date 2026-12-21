@@ -80,7 +80,7 @@
 
     <content>
         <workbench>
-            <classname>CfdOFWorkbench</classname>
+            <classname>FoamPlusWorkbench</classname>
             <subdirectory>.</subdirectory>
         </workbench>
     </content>

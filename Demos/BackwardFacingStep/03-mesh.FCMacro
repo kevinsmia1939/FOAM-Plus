@@ -1,8 +1,8 @@
 # create the mesh
-from CfdOF.Mesh import CfdMesh
+from FoamPlus.Mesh import CfdMesh
 CfdMesh.makeCfdMesh('Fusion_Mesh')
 App.ActiveDocument.ActiveObject.Part = App.ActiveDocument.Fusion
-from CfdOF import CfdTools
+from FoamPlus import CfdTools
 CfdTools.getActiveAnalysis().addObject(App.ActiveDocument.ActiveObject)
 App.ActiveDocument.Fusion_Mesh.CharacteristicLengthMax = '0.7 mm'
 App.ActiveDocument.Fusion_Mesh.MeshUtility = 'gmsh'

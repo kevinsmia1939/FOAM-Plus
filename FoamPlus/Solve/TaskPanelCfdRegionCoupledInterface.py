@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-or-later
 # SPDX-FileCopyrightText: © 2026 Kavin Teenakul <andythe_great@protonmail.com>
-# SPDX-FileNotice: Part of the CfdOF addon.
+# SPDX-FileNotice: Part of the FOAM-Plus addon.
 
 import FreeCAD
 

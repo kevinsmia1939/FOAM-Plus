@@ -4,17 +4,17 @@ import os
 FreeCAD.openDocument(os.path.join(os.path.dirname(__file__), 'BatteryCooling.FCStd'))
 
 # analysis
-from CfdOF import CfdAnalysis
-from CfdOF import CfdTools
+from FoamPlus import CfdAnalysis
+from FoamPlus import CfdTools
 analysis = CfdAnalysis.makeCfdAnalysis('CfdAnalysis')
 CfdTools.setActiveAnalysis(analysis)
-from CfdOF.Solve import CfdPhysicsSelection
+from FoamPlus.Solve import CfdPhysicsSelection
 analysis.addObject(CfdPhysicsSelection.makeCfdPhysicsSelection())
-from CfdOF.Solve import CfdFluidMaterial
+from FoamPlus.Solve import CfdFluidMaterial
 analysis.addObject(CfdFluidMaterial.makeCfdFluidMaterial('FluidProperties'))
-from CfdOF.Solve import CfdInitialiseFlowField
+from FoamPlus.Solve import CfdInitialiseFlowField
 analysis.addObject(CfdInitialiseFlowField.makeCfdInitialFlowField())
-from CfdOF.Solve import CfdSolverFoam
+from FoamPlus.Solve import CfdSolverFoam
 analysis.addObject(CfdSolverFoam.makeCfdSolverFoam())
 App.ActiveDocument.PhysicsModel.Flow = 'NonIsothermal'
 App.ActiveDocument.PhysicsModel.Turbulence = 'RANS'
@@ -22,8 +22,8 @@ App.ActiveDocument.PhysicsModel.TurbulenceModel = 'kEpsilon'
 App.ActiveDocument.FluidProperties.Material = {'CardName': 'AirCompressible', 'AuthorAndLicense': '', 'Author': 'SPDX-FileCopyrightText: 2021 Oliver Oxtoby', 'License': '', 'Name': 'Air', 'Description': 'Compressible air properties', 'ReferenceSource': '', 'SourceURL': '', 'Cp': '1004.703 J/kg/K', 'MolarMass': '0.0289643897748887 kg/mol', 'SutherlandRefTemperature': '273.15 K', 'SutherlandRefViscosity': '1.716e-5 kg/m/s', 'SutherlandTemperature': '110.4 K', 'Type': 'Compressible'}
 
 # boundary conditions
-from CfdOF.Solve import CfdFluidBoundary
-from CfdOF import CfdTools
+from FoamPlus.Solve import CfdFluidBoundary
+from FoamPlus import CfdTools
 # inlet
 CfdTools.getActiveAnalysis().addObject(CfdFluidBoundary.makeCfdFluidBoundary())
 App.ActiveDocument.CfdFluidBoundary.Label = 'inlet'
@@ -69,16 +69,16 @@ App.ActiveDocument.CfdFluidBoundary003.DefaultBoundary = True
 FreeCAD.ActiveDocument.recompute()
 
 # meshing
-from CfdOF.Mesh import CfdMesh
+from FoamPlus.Mesh import CfdMesh
 CfdMesh.makeCfdMesh('Body001_Mesh')
 App.ActiveDocument.ActiveObject.Part = App.ActiveDocument.Body001
-from CfdOF import CfdTools
+from FoamPlus import CfdTools
 CfdTools.getActiveAnalysis().addObject(App.ActiveDocument.ActiveObject)
 App.ActiveDocument.Body001_Mesh.CharacteristicLengthMax = '3.0 mm'
 App.ActiveDocument.Body001_Mesh.MeshUtility = 'snappyHexMesh'
 App.ActiveDocument.Body001_Mesh.PointInMesh = {'x': '0.0 mm', 'y': '0.0 mm', 'z': '-5.0 mm'}
 App.ActiveDocument.Body001_Mesh.NumberOfProcesses = 4
-from CfdOF.Mesh import CfdMeshRefinement
+from FoamPlus.Mesh import CfdMeshRefinement
 CfdMeshRefinement.makeCfdMeshRefinement(App.ActiveDocument.Body001_Mesh)
 App.ActiveDocument.MeshRefinement.RelativeLength = 0.25
 App.ActiveDocument.MeshRefinement.NumberLayers = 2
@@ -95,8 +95,8 @@ FreeCAD.ActiveDocument.InitialiseFields.BoundaryP = FreeCAD.ActiveDocument.CfdFl
 FreeCAD.ActiveDocument.InitialiseFields.BoundaryT = FreeCAD.ActiveDocument.CfdFluidBoundary
 
 # report functions
-from CfdOF.PostProcess import CfdReportingFunction
-from CfdOF import CfdTools
+from FoamPlus.PostProcess import CfdReportingFunction
+from FoamPlus import CfdTools
 CfdTools.getActiveAnalysis().addObject(CfdReportingFunction.makeCfdReportingFunction())
 App.ActiveDocument.ReportingFunction.ReportingFunctionType = 'Probes'
 FreeCAD.ActiveDocument.ReportingFunction.Patch = FreeCAD.ActiveDocument.CfdFluidBoundary

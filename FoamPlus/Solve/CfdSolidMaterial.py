@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: LGPL-3.0-or-later
 # SPDX-FileCopyrightText: © 2024 CfdOF contributors
 # SPDX-FileCopyrightText: © 2026 Kavin Teenakul <andythe_great@protonmail.com>
-# SPDX-FileNotice: Part of the CfdOF addon.
+# SPDX-FileNotice: Part of the FOAM-Plus addon.
 
 import os
 import FreeCAD
@@ -30,8 +30,8 @@ class CommandCfdSolidMaterial:
         icon_path = os.path.join(CfdTools.getModulePath(), "Gui", "Icons", "solid_material.svg")
         return {
             'Pixmap': icon_path,
-            'MenuText': QT_TRANSLATE_NOOP("CfdOF_SolidMaterial", "Add solid properties"),
-            'ToolTip': QT_TRANSLATE_NOOP("CfdOF_SolidMaterial", "Add solid material properties for CHT simulation")}
+            'MenuText': QT_TRANSLATE_NOOP("FoamPlus_SolidMaterial", "Add solid properties"),
+            'ToolTip': QT_TRANSLATE_NOOP("FoamPlus_SolidMaterial", "Add solid material properties for CHT simulation")}
 
     def IsActive(self):
         return CfdTools.getActiveAnalysis() is not None

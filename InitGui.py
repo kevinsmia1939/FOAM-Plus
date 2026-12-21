@@ -5,7 +5,7 @@
 # SPDX-FileCopyrightText: © 2019 Oliver Oxtoby <oliveroxtoby@gmail.com>
 # SPDX-FileCopyrightText: © 2022 Jonathan Bergh <bergh.jonathan@gmail.com>
 # SPDX-FileCopyrightText: © 2026 Kavin Teenakul <andythe_great@protonmail.com>
-# SPDX-FileNotice: Part of the CfdOF addon.
+# SPDX-FileNotice: Part of the FOAM-Plus addon.
 
 ################################################################################
 #                                                                              #
@@ -29,7 +29,7 @@
 import sys
 
 
-class CfdOFWorkbench(Workbench):
+class FoamPlusWorkbench(Workbench):
     """FOAM-Plus workbench object"""
 
     def __init__(self):
@@ -153,5 +153,5 @@ class CfdOFWorkbench(Workbench):
             print("Container stopped.")
 
 import FoamPlus
-FreeCADGui.addWorkbench(CfdOFWorkbench())
-FreeCAD.__unit_test__ += ["TestCfdOF"]
+FreeCADGui.addWorkbench(FoamPlusWorkbench())
+FreeCAD.__unit_test__ += ["TestFoamPlus"]

@@ -4,20 +4,20 @@ import os
 FreeCAD.open(os.path.join(os.path.dirname(__file__), "elbow.fcstd"))
 Gui.SendMsgToActiveView("ViewFit")
 
-Gui.activateWorkbench("CfdOFWorkbench")
-from CfdOF import CfdAnalysis
-from CfdOF import CfdTools
+Gui.activateWorkbench("FoamPlusWorkbench")
+from FoamPlus import CfdAnalysis
+from FoamPlus import CfdTools
 analysis = CfdAnalysis.makeCfdAnalysis('CfdAnalysis')
 CfdTools.setActiveAnalysis(analysis)
-from CfdOF.Solve import CfdPhysicsSelection
+from FoamPlus.Solve import CfdPhysicsSelection
 analysis.addObject(CfdPhysicsSelection.makeCfdPhysicsSelection())
-from CfdOF.Solve import CfdFluidMaterial
+from FoamPlus.Solve import CfdFluidMaterial
 analysis.addObject(CfdFluidMaterial.makeCfdFluidMaterial('FluidProperties'))
-from CfdOF.Solve import CfdInitialiseFlowField
+from FoamPlus.Solve import CfdInitialiseFlowField
 analysis.addObject(CfdInitialiseFlowField.makeCfdInitialFlowField())
-from CfdOF.Solve import CfdSolverFoam
+from FoamPlus.Solve import CfdSolverFoam
 analysis.addObject(CfdSolverFoam.makeCfdSolverFoam())
-from CfdOF.Mesh import CfdMesh
+from FoamPlus.Mesh import CfdMesh
 CfdMesh.makeCfdMesh('Pad_Mesh')
 App.ActiveDocument.ActiveObject.Part = App.ActiveDocument.Pad
 CfdTools.getActiveAnalysis().addObject(App.ActiveDocument.ActiveObject)
@@ -29,7 +29,7 @@ FreeCAD.ActiveDocument.Pad_Mesh.CellsBetweenLevels = 3
 FreeCAD.ActiveDocument.Pad_Mesh.EdgeRefinement = 1.0
 FreeCAD.ActiveDocument.Pad_Mesh.PointInMesh = {'x': '100 mm', 'y': '0 mm', 'z': '0 mm'}
 
-from CfdOF.Mesh import CfdMeshRefinement
+from FoamPlus.Mesh import CfdMeshRefinement
 CfdMeshRefinement.makeCfdMeshRefinement(App.ActiveDocument.Pad_Mesh)
 obj = FreeCAD.ActiveDocument.MeshRefinement
 obj.Extrusion = True
@@ -49,7 +49,7 @@ obj.gz = '0 mm/s^2'
 
 FreeCAD.ActiveDocument.FluidProperties.Material = {'Name': 'Air', 'Description': 'Standard air properties at 20 Degrees Celsius and 1 atm', 'Density': '1.20 kg/m^3', 'DynamicViscosity': '1.80e-5 kg/m/s', 'MolarMass': '0.0289643897748887 kg/mol', 'Cp': '1004.703 J/kg/K', 'SutherlandConstant': '1.4579326545176254e-06 kg/m/s/K^0.5', 'SutherlandTemperature': '110.4 K'}
 
-from CfdOF.Solve import CfdFluidBoundary
+from FoamPlus.Solve import CfdFluidBoundary
 CfdTools.getActiveAnalysis().addObject(CfdFluidBoundary.makeCfdFluidBoundary())
 bc = FreeCAD.ActiveDocument.CfdFluidBoundary
 bc.BoundaryType = 'inlet'

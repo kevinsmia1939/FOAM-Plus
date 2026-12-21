@@ -5,7 +5,7 @@
 # SPDX-FileCopyrightText: © 2017 Johan Heyns (CSIR) <jheyns@csir.co.za>
 # SPDX-FileCopyrightText: © 2019 Oliver Oxtoby <oliveroxtoby@gmail.com>
 # SPDX-FileCopyrightText: © 2022 Jonathan Bergh <bergh.jonathan@gmail.com>
-# SPDX-FileNotice: Part of the CfdOF addon.
+# SPDX-FileNotice: Part of the FOAM-Plus addon.
 
 ################################################################################
 #                                                                              #
@@ -54,10 +54,10 @@ class CommandCfdInitialiseInternalFlowField:
     def GetResources(self):
         icon_path = os.path.join(CfdTools.getModulePath(), "Gui", "Icons", "initialise.svg")
         return {'Pixmap': icon_path,
-                'MenuText': QT_TRANSLATE_NOOP("CfdOF_InitialiseInternal", "Initialise"),
+                'MenuText': QT_TRANSLATE_NOOP("FoamPlus_InitialiseInternal", "Initialise"),
                 'Accel': "",
                 'ToolTip': QT_TRANSLATE_NOOP(
-                    "CfdOF_InitialiseInternal",
+                    "FoamPlus_InitialiseInternal",
                     "Initialise internal flow variables based on the selected physics model")}
 
     def IsActive(self):

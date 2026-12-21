@@ -27,4 +27,4 @@ call %FOAMDIR%\setEnvVariables-v%FOAMVER%.bat
 cd /d %CWD%
 
 REM Run PowerShell script
-PowerShell -NoProfile -ExecutionPolicy Bypass -File Allrun.ps1
+PowerShell -NoProfile -ExecutionPolicy Bypass -File Allrun.ps1 %1

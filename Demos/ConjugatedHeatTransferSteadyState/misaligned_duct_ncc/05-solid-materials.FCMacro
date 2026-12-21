@@ -1,8 +1,8 @@
 import FreeCAD as App
 
-from CfdOF import CfdTools
-from CfdOF.Solve import CfdRegionCoupledInterface
-from CfdOF.Solve import CfdSolidMaterial
+from FoamPlus import CfdTools
+from FoamPlus.Solve import CfdRegionCoupledInterface
+from FoamPlus.Solve import CfdSolidMaterial
 
 
 copper = {

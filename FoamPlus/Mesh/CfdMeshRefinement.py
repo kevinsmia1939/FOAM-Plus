@@ -4,7 +4,7 @@
 # SPDX-FileCopyrightText: © 2017 Alfred Bogaers (CSIR) <abogaers@csir.co.za>
 # SPDX-FileCopyrightText: © 2019 Oliver Oxtoby <oliveroxtoby@gmail.com>
 # SPDX-FileCopyrightText: © 2022 Jonathan Bergh <bergh.jonathan@gmail.com>
-# SPDX-FileNotice: Part of the CfdOF addon.
+# SPDX-FileNotice: Part of the FOAM-Plus addon.
 
 ################################################################################
 #                                                                              #
@@ -64,9 +64,9 @@ class CommandMeshRegion:
     def GetResources(self):
         icon_path = os.path.join(CfdTools.getModulePath(), "Gui", "Icons", "mesh_region.svg")
         return {'Pixmap': icon_path,
-                'MenuText': QT_TRANSLATE_NOOP("CfdOF_MeshRegion", "Mesh refinement"),
+                'MenuText': QT_TRANSLATE_NOOP("FoamPlus_MeshRegion", "Mesh refinement"),
                 'Accel': "M, R",
-                'ToolTip': QT_TRANSLATE_NOOP("CfdOF_MeshRegion", "Creates a mesh refinement")}
+                'ToolTip': QT_TRANSLATE_NOOP("FoamPlus_MeshRegion", "Creates a mesh refinement")}
 
     def IsActive(self):
         sel = FreeCADGui.Selection.getSelection()
@@ -200,6 +200,19 @@ class CfdMeshRefinement:
             "Surface refinement",
             QT_TRANSLATE_NOOP("App::Property", "Relative edge (feature) refinement"),
         )
+
+        for name, value, kind, description in (
+            ("CurvatureLevels", 0, "Integer", "Extra levels where surface normals exceed the mesh curvature angle"),
+            ("GapLevelIncrement", 0, "Integer", "Extra refinement levels in narrow gaps (0 disables)"),
+            ("RefinementDistances", [], "FloatList", "Increasing distances from the selected faces in mm"),
+            ("DistanceLevels", [], "IntegerList", "Absolute refinement level for each distance"),
+            ("WakeRefinement", False, "Bool", "Refine a downstream cylinder from the selected faces"),
+            ("WakeDirection", FreeCAD.Vector(1, 0, 0), "Vector", "Downstream direction in global coordinates"),
+            ("WakeLength", "100 mm", "Length", "Length of the wake cylinder"),
+            ("WakeRadius", "10 mm", "Length", "Radius of the wake cylinder"),
+            ("WakeLevel", 1, "Integer", "Absolute refinement level inside the wake"),
+        ):
+            addObjectProperty(obj, name, value, "App::Property" + kind, "snappyHexMesh", description)
 
         addObjectProperty(
             obj,

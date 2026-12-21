@@ -2,10 +2,10 @@
 
 import FreeCAD as App
 
-from CfdOF import CfdTools
-from CfdOF.Mesh import CfdMesh
-from CfdOF.Solve import CfdInterfaceNccRegions
-from CfdOF.Solve import CfdRegionCoupledInterface
+from FoamPlus import CfdTools
+from FoamPlus.Mesh import CfdMesh
+from FoamPlus.Solve import CfdInterfaceNccRegions
+from FoamPlus.Solve import CfdRegionCoupledInterface
 
 
 def generated_regions_by_source_name():

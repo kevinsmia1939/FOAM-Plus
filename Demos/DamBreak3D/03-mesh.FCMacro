@@ -1,8 +1,8 @@
 # make the main mesh
-from CfdOF.Mesh import CfdMesh
+from FoamPlus.Mesh import CfdMesh
 CfdMesh.makeCfdMesh('Cut_Mesh')
 App.ActiveDocument.ActiveObject.Part = App.ActiveDocument.Cut
-from CfdOF import CfdTools
+from FoamPlus import CfdTools
 CfdTools.getActiveAnalysis().addObject(App.ActiveDocument.ActiveObject)
 App.ActiveDocument.Cut_Mesh.CharacteristicLengthMax = '30.0 mm'
 App.ActiveDocument.Cut_Mesh.MeshUtility = 'snappyHexMesh'
@@ -10,7 +10,7 @@ App.ActiveDocument.Cut_Mesh.PointInMesh = {'x': '500.0 mm', 'y': '500.0 mm', 'z'
 App.ActiveDocument.Cut_Mesh.NumberOfProcesses = 4
 
 # make the mesh refinement near the obstacle
-from CfdOF.Mesh import CfdMeshRefinement
+from FoamPlus.Mesh import CfdMeshRefinement
 CfdMeshRefinement.makeCfdMeshRefinement(App.ActiveDocument.Cut_Mesh)
 App.ActiveDocument.MeshRefinement.RelativeLength = 0.5
 App.ActiveDocument.MeshRefinement.RefinementThickness = '20.0 mm'

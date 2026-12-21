@@ -1,0 +1,14 @@
+%{%(yPlusRegions%)
+    %(0%)
+    {
+        type            yPlus;
+        libs            ("libfieldFunctionObjects.so");
+%{%(multiRegionEnabled%)
+%:True
+        region          %(yPlusRegions/%(0%)%);
+%}
+        executeControl  writeTime;
+        writeControl    writeTime;
+        writeFields     true;
+    }
+%}

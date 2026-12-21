@@ -2,8 +2,8 @@
 
 # Macro Begin: /home/oliver/.local/share/FreeCAD/Macro/forces.FCMacro +++++++++++++++++++++++++++++++++++++++++++++++++
 import FreeCAD
-from CfdOF.PostProcess import CfdReportingFunction
-from CfdOF import CfdTools
+from FoamPlus.PostProcess import CfdReportingFunction
+from FoamPlus import CfdTools
 
 CfdTools.getActiveAnalysis().addObject(CfdReportingFunction.makeCfdReportingFunction())
 App.ActiveDocument.ReportingFunction.Label = 'ForceCoeffs'

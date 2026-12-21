@@ -67,16 +67,16 @@ update_locale() {
   local locale="$1"
   local u=${locale:+_} # Conditional underscore
   FILES="../Gui/*.ui ../InitGui.py \
-		../CfdOF/Cfd{Analysis,ReloadWorkbench}.py \
-		../CfdOF/Mesh/Cfd{Mesh,DynamicMeshRefinement,MeshRefinement}.py \
-		../CfdOF/Mesh/TaskPanelCfd{Mesh,MeshRefinement}.py \
-		../CfdOF/CfdOpenPreferencesPage.py \
-		../CfdOF/CfdPreferencePage.py \
-		../CfdOF/CfdTools.py \
-		../CfdOF/PostProcess/CfdReportingFunction.py \
-		../CfdOF/Solve/Cfd{FluidBoundary,FluidMaterial,InitialiseFlowField}.py \
-		../CfdOF/Solve/Cfd{PhysicsSelection,ScalarTransportFunction,SolverFoam,Zone}.py \
-		../CfdOF/Solve/TaskPanelCfdSolverControl.py"
+		../FoamPlus/Cfd{Analysis,ReloadWorkbench}.py \
+		../FoamPlus/Mesh/Cfd{Mesh,DynamicMeshRefinement,MeshRefinement}.py \
+		../FoamPlus/Mesh/TaskPanelCfd{Mesh,MeshRefinement}.py \
+		../FoamPlus/CfdOpenPreferencesPage.py \
+		../FoamPlus/CfdPreferencePage.py \
+		../FoamPlus/CfdTools.py \
+		../FoamPlus/PostProcess/CfdReportingFunction.py \
+		../FoamPlus/Solve/Cfd{FluidBoundary,FluidMaterial,InitialiseFlowField}.py \
+		../FoamPlus/Solve/Cfd{PhysicsSelection,ScalarTransportFunction,SolverFoam,Zone}.py \
+		../FoamPlus/Solve/TaskPanelCfdSolverControl.py"
 
   # NOTE: Execute the right command depending on:
   # - if it's a locale file or the main, agnostic one
@@ -129,7 +129,7 @@ LUPDATE=/usr/lib/qt6/bin/lupdate # from Qt6
 # LUPDATE=lupdate                  # from Qt5
 LRELEASE=/usr/lib/qt6/bin/lrelease # from Qt6
 # LRELEASE=lrelease                 # from Qt5
-WB="CfdOF"
+WB="FoamPlus"
 
 sed -i '3s/-/_/' ${WB}*.ts               # Enforce underscore on locales
 sed -i '3s/\"en\"/\"en_US\"/g' ${WB}*.ts # Use en_US

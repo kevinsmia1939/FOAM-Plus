@@ -1,6 +1,6 @@
 import FreeCAD
-from CfdOF.Solve import CfdFluidBoundary
-from CfdOF import CfdTools
+from FoamPlus.Solve import CfdFluidBoundary
+from FoamPlus import CfdTools
 
 CfdTools.getActiveAnalysis().addObject(CfdFluidBoundary.makeCfdFluidBoundary())
 

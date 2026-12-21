@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-or-later
 # SPDX-FileCopyrightText: © 2023 Oliver Oxtoby <oliveroxtoby@gmail.com>
-# SPDX-FileNotice: Part of the CfdOF addon.
+# SPDX-FileNotice: Part of the FOAM-Plus addon.
 
 ################################################################################
 #                                                                              #
@@ -36,9 +36,9 @@ class CommandCfdReloadWorkbench:
         pass
 
     def GetResources(self):
-        return {'MenuText': QT_TRANSLATE_NOOP("CfdOF_ReloadWorkbench",
+        return {'MenuText': QT_TRANSLATE_NOOP("FoamPlus_ReloadWorkbench",
                                               "Reload FOAM-Plus workbench"),
-                'ToolTip': QT_TRANSLATE_NOOP("CfdOF_ReloadWorkbench",
+                'ToolTip': QT_TRANSLATE_NOOP("FoamPlus_ReloadWorkbench",
                 "Attempt to reload all FOAM-Plus source files from disk. May break open documents!")}
 
     def IsActive(self):

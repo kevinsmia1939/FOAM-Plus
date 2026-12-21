@@ -1,7 +1,8 @@
+param([switch]$Resume)
 function runCommand([string]$cmd)
 {
     $sol = (Split-Path -Leaf $cmd)
-    & $cmd $args 2>&1 | tee log.$sol
+    & $cmd $args 2>&1 | tee log.$sol -Append:$Resume
     $err = $LASTEXITCODE
     if( ! $LASTEXITCODE -eq 0 )
     {
@@ -14,9 +15,9 @@ function runParallel([int]$NumProcs, [string]$cmd)
     $sol = (Split-Path -Leaf $cmd)
 %{%(system/hostFileRequired%)
 %:False
-    & mpiexec %(system/MPIOptionsMSMPI%) -np $NumProcs $cmd -parallel $args 2>&1 | tee log.$sol
+    & mpiexec %(system/MPIOptionsMSMPI%) -np $NumProcs $cmd -parallel $args 2>&1 | tee log.$sol -Append:$Resume
 %:True
-    & mpiexec %(system/MPIOptionsMSMPI%) --hostfile %(system/hostFileName%) -np $NumProcs $cmd -parallel $args 2>&1 | tee log.$sol
+    & mpiexec %(system/MPIOptionsMSMPI%) --hostfile %(system/hostFileName%) -np $NumProcs $cmd -parallel $args 2>&1 | tee log.$sol -Append:$Resume
 %}
     $err = $LASTEXITCODE
     if( ! $LASTEXITCODE -eq 0 )
@@ -61,6 +62,7 @@ throw "Selective outlets require a POSIX OpenCFD installation with wmake."
 throw "MPPICFoam with carrier forcing requires the OpenCFD source and wmake in a Linux environment."
 
 %}
+if (!$Resume) {
 # Copy mesh from mesh case dir if available
 $MESHDIR = "%(meshDir%)"
 if( Test-Path -PathType Leaf $MESHDIR/constant/polyMesh/faces )
@@ -273,8 +275,10 @@ runCommand topoSet -dict system/topoSetMppicAmiDict
 %}
 runCommand decomposePar -force
 
+}
 # Pick up number of parallel processes
 $NPROC = foamDictionary -entry "numberOfSubdomains" -value system/decomposeParDict
+if (!$Resume) {
 
 %{%(dynamicMeshEnabled%)
 %:False
@@ -327,6 +331,7 @@ rm -ErrorAction SilentlyContinue processor*/0/phi
 %}
 
 %}
+}
 # Run application in parallel
 # Detect new foamRun in Foundation versions >= 11 and translate solver
 if( (Get-Command -ErrorAction SilentlyContinue foamRun) )
@@ -388,6 +393,7 @@ rm -ErrorAction SilentlyContinue 0/phi
 %}
 
 %}
+}
 # Run application
 # Detect new foamRun in Foundation versions >= 11 and translate solver
 if( (Get-Command foamRun) )

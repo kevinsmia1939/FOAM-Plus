@@ -4,7 +4,7 @@
 # SPDX-FileCopyrightText: © 2017 Alfred Bogaers (CSIR) <abogaers@csir.co.za>
 # SPDX-FileCopyrightText: © 2019 Oliver Oxtoby <oliveroxtoby@gmail.com>
 # SPDX-FileCopyrightText: © 2022 Jonathan Bergh <bergh.jonathan@gmail.com>
-# SPDX-FileNotice: Part of the CfdOF addon.
+# SPDX-FileNotice: Part of the FOAM-Plus addon.
 
 ################################################################################
 #                                                                              #
@@ -96,6 +96,10 @@ class TaskPanelCfdMeshRefinement:
         self.form.if_rellen.setToolTip("Cell size relative to base cell size")
         self.form.label_rellen.setToolTip("Cell size relative to base cell size")
 
+        self.snappy = None
+        if self.mesh_obj.MeshUtility == 'snappyHexMesh':
+            from FoamPlus.Mesh.SnappyRefinementPanel import SnappyRefinementPanel
+            self.snappy = SnappyRefinementPanel(self.form, obj)
         self.load()
 
         self.form.surfaceRefinementToggle.toggled.connect(self.changeInternal)
@@ -251,6 +255,9 @@ class TaskPanelCfdMeshRefinement:
                     self.form.if_firstlayerheight.setEnabled(False)
 
             self.form.extrusionFrame.setVisible(False)
+        if self.snappy:
+            self.snappy.setVisible(self.form.surfaceRefinementToggle.isChecked())
+            self.snappy.updateThickness()
         self.updateSelectionButtonUI()
 
     def comboBoxSpeedTypeChanged(self):
@@ -339,6 +346,13 @@ class TaskPanelCfdMeshRefinement:
         setQuantity(self.form.axisDirectionZEdit, ax.z)
 
     def accept(self):
+        snappy_values = {}
+        if self.snappy and self.form.surfaceRefinementToggle.isChecked():
+            try:
+                snappy_values = self.snappy.values()
+            except ValueError as err:
+                QtGui.QMessageBox.warning(self.form, "snappyHexMesh refinement", str(err))
+                return False
         FreeCADGui.Selection.removeObserver(self)
         self.obj.Shape = self.ShapeOrig
         # Make sure shape is re-calculated before leaving edit mode
@@ -347,6 +361,8 @@ class TaskPanelCfdMeshRefinement:
         FreeCADGui.ActiveDocument.resetEdit()
 
         # Macro script
+        for prop, value in snappy_values.items():
+            storeIfChanged(self.obj, prop, value)
         storeIfChanged(self.obj, 'RelativeLength', self.form.if_rellen.value())
         if not self.mesh_obj.MeshUtility == 'gmsh':
             storeIfChanged(self.obj, 'RefinementThickness', getQuantity(self.form.if_refinethick))

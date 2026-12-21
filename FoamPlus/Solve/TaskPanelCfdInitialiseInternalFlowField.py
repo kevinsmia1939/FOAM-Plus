@@ -4,7 +4,7 @@
 # SPDX-FileCopyrightText: © 2017 Johan Heyns (CSIR) <jheyns@csir.co.za>
 # SPDX-FileCopyrightText: © 2019 Oliver Oxtoby <oliveroxtoby@gmail.com>
 # SPDX-FileCopyrightText: © 2022 Jonathan Bergh <bergh.jonathan@gmail.com>
-# SPDX-FileNotice: Part of the CfdOF addon.
+# SPDX-FileNotice: Part of the FOAM-Plus addon.
 
 ################################################################################
 #                                                                              #
@@ -71,34 +71,10 @@ class TaskPanelCfdInitialiseInternalFlowField:
         self.twoPhase = physics_model.Phase == 'FreeSurface' and len(material_objs) == 2
         if self.twoPhase:
             self.setupFill()
-        self.driftFill = physics_model.Phase == 'DriftFlux' and len(material_objs) == 2
-        if self.driftFill:
-            layout = self.form.volumeFractionsFrame.layout()
-            self.side = QtGui.QComboBox()
-            self.side.addItems(InitialFill.SIDES)
-            self.side.setCurrentText(obj.SettlingSide)
-            layout.insertRow(1, 'Initial distribution', self.side)
-            layout.labelForField(self.form.inputVolumeFraction).setText('Overall volume fraction')
-            self.bed = QtGui.QDoubleSpinBox()
-            self.bed.setDecimals(6)
-            self.bed.setRange(0, 0.999999)
-            self.bed.setSingleStep(0.01)
-            self.bed.setSpecialValueText('Automatic')
-            self.bed.setValue(obj.BedFraction)
-            layout.addRow('Bed solids fraction', self.bed)
-            self.bed.setToolTip('Automatic uses the maximum solids fraction, or 0.6 if the maximum is 1. '
-                                'The overall fraction sets the total amount of solids.')
-            self.side.currentIndexChanged.connect(self.updateBed)
-            self.updateBed()
         self.alphas = {}
         self.load()
         self.centre = previewCentre(obj)
         self.preview = DirectionPreview(self, self.previewVectors)
-
-    def updateBed(self, *_):
-        visible = self.side.currentIndex() > 0
-        self.bed.setVisible(visible)
-        self.form.volumeFractionsFrame.layout().labelForField(self.bed).setVisible(visible)
 
     def setupFill(self):
         layout = self.form.volumeFractionsFrame.layout()
@@ -172,7 +148,7 @@ class TaskPanelCfdInitialiseInternalFlowField:
 
         # Add volume fraction fields
         self.alphas = self.obj.VolumeFractions
-        if self.physicsModel.Phase != 'Single':
+        if self.physicsModel.Phase not in ('Single', 'DriftFlux'):
             mat_names = []
             for m in self.material_objs:
                 mat_names.append(m.Label)
@@ -232,7 +208,7 @@ class TaskPanelCfdInitialiseInternalFlowField:
         self.form.pressureFrame.setVisible(not (potential_flow_P or use_outlet_P))
 
         # Multiphase
-        if self.physicsModel.Phase != 'Single':
+        if self.physicsModel.Phase not in ('Single', 'DriftFlux'):
             self.form.volumeFractionsFrame.setVisible(True)
         else:
             self.form.volumeFractionsFrame.setVisible(False)
@@ -309,16 +285,6 @@ class TaskPanelCfdInitialiseInternalFlowField:
         self.alphas[self.form.comboFluid.currentText()] = getQuantity(self.form.inputVolumeFraction)
 
     def accept(self):
-        if self.driftFill and self.side.currentIndex():
-            drift = CfdTools.getModelOfType(CfdTools.getParentAnalysisObject(self.obj), 'CfdDriftFlux')
-            limit = (getattr(drift, 'DriftAlphaMax', 1.) if self.physicsModel.SolverChoice == 'driftFluxFoam'
-                     else getattr(drift, 'DriftPackingFraction', 0.6))
-            try:
-                InitialFill.bed_fraction(self.form.inputVolumeFraction.property("quantity").Value,
-                                         limit, self.bed.value())
-            except ValueError as err:
-                CfdTools.cfdErrorBox(str(err))
-                return False
         if self.twoPhase and self.fillMethod.currentIndex():
             try:
                 InitialFill.upward(self.fillDirection.currentText(),
@@ -341,10 +307,8 @@ class TaskPanelCfdInitialiseInternalFlowField:
         storeIfChanged(self.obj, 'Pressure', getQuantity(self.form.pressure))
 
         # Multiphase
-        storeIfChanged(self.obj, 'VolumeFractions', self.alphas)
-        if self.driftFill:
-            storeIfChanged(self.obj, 'SettlingSide', self.side.currentText())
-            storeIfChanged(self.obj, 'BedFraction', self.bed.value())
+        if self.physicsModel.Phase != 'DriftFlux':
+            storeIfChanged(self.obj, 'VolumeFractions', self.alphas)
         if self.twoPhase:
             storeIfChanged(self.obj, 'FillMethod', self.fillMethod.currentText())
             storeIfChanged(self.obj, 'FillFluid', self.material_objs[self.fillFluid.currentIndex()].Name)

@@ -4,7 +4,7 @@ from os import path
 import FreeCAD as App
 if App.GuiUp:
     import FreeCADGui as Gui
-from CfdOF.CfdTools import executeMacro
+from FoamPlus.CfdTools import executeMacro
 
 macro_dir = path.dirname(__file__)
 executeMacro(path.join(macro_dir, "01-geometry.FCMacro"))

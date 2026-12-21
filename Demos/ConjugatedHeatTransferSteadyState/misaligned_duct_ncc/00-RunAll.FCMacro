@@ -1,6 +1,6 @@
 from os import path
 
-from CfdOF.CfdTools import executeMacro
+from FoamPlus.CfdTools import executeMacro
 
 macro_dir = path.dirname(__file__)
 for macro_name in (

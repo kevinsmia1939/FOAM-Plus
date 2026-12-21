@@ -22,6 +22,18 @@ addLayers       false;
 
 geometry
 {
+%{%(SnappySettings/HasWakes%)
+%:True
+%{%(SnappySettings/Wakes%)
+    %(0%)
+    {
+        type searchableCylinder;
+        point1 (%(SnappySettings/Wakes/%(0%)/Start%));
+        point2 (%(SnappySettings/Wakes/%(0%)/End%));
+        radius %(SnappySettings/Wakes/%(0%)/Radius%);
+    }
+%}
+%}
     "%(Name%)_Geometry.stl"
     {
         type triSurfaceMesh;
@@ -112,6 +124,23 @@ castellatedMeshControls
 %:default
             level (0 0);
 %}
+%{%(SnappySettings/HasSurfacePatches%)
+%:True
+            regions
+            {
+%{%(SnappySettings/SurfacePatches%)
+                %(0%)
+                {
+                    level (%(SnappySettings/SurfacePatches/%(0%)/Level%) %(SnappySettings/SurfacePatches/%(0%)/MaxLevel%));
+%{%(SnappySettings/SurfacePatches/%(0%)/Increment%)
+%:0
+%:default
+                    gapLevelIncrement %(SnappySettings/SurfacePatches/%(0%)/Increment%);
+%}
+                }
+%}
+            }
+%}
         }
 
 %{%(MeshRegionPresent%)
@@ -120,6 +149,11 @@ castellatedMeshControls
         %(0%)
         {
             level (%(SnappySettings/MeshRegions/%(0%)/RefinementLevel%) %(SnappySettings/MeshRegions/%(0%)/MaxRefinementLevel%));
+%{%(SnappySettings/MeshRegions/%(0%)/GapIncrement%)
+%:0 None
+%:default
+            gapLevelIncrement %(SnappySettings/MeshRegions/%(0%)/GapIncrement%);
+%}
 %{%(SnappySettings/MeshRegions/%(0%)/Baffle%)
 %:True
             faceType baffle;
@@ -144,16 +178,28 @@ castellatedMeshControls
 %}
     }
 
-    resolveFeatureAngle 30;
+    resolveFeatureAngle %(SnappySettings/ResolveFeatureAngle%);
 
     refinementRegions
     {
+%{%(SnappySettings/HasWakes%)
+%:True
+%{%(SnappySettings/Wakes%)
+        %(0%)
+        {
+            mode inside;
+            level %(SnappySettings/Wakes/%(0%)/Level%);
+            levels ((1 %(SnappySettings/Wakes/%(0%)/Level%)));
+        }
+%}
+%}
 %{%(SnappySettings/InternalRefinementRegionsPresent%)
 %:True
 %{%(SnappySettings/InternalRegions%)
         %(0%)
         {
             mode inside;
+            level %(SnappySettings/InternalRegions/%(0%)/RefinementLevel%);
             levels ((1 %(SnappySettings/InternalRegions/%(0%)/RefinementLevel%)));
         }
 
@@ -162,6 +208,15 @@ castellatedMeshControls
 %{%(MeshRegionPresent%)
 %:True
 %{%(SnappySettings/MeshRegions%)
+%{%(SnappySettings/MeshRegions/%(0%)/HasDistanceBands%)
+%:True
+        %(0%)
+        {
+            mode distance;
+            levels (%(SnappySettings/MeshRegions/%(0%)/DistanceBands%));
+        }
+
+%:default
 %{%(SnappySettings/MeshRegions/%(0%)/Baffle%)
 %:False
         %(0%)
@@ -170,6 +225,7 @@ castellatedMeshControls
             levels ((%(SnappySettings/MeshRegions/%(0%)/RefinementThickness%) %(SnappySettings/MeshRegions/%(0%)/RefinementLevel%)));
         }
 
+%}
 %}
 %}
 %}

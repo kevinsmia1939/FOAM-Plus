@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: LGPL-3.0-or-later
 # SPDX-FileCopyrightText: © 2022 Jonathan Bergh <bergh.jonathan@gmail.com>
 # SPDX-FileCopyrightText: © 2022 Oliver Oxtoby <oliveroxtoby@gmail.com>
-# SPDX-FileNotice: Part of the CfdOF addon.
+# SPDX-FileNotice: Part of the FOAM-Plus addon.
 
 ################################################################################
 #                                                                              #
@@ -57,9 +57,9 @@ class CommandCfdReportingFunction:
     def GetResources(self):
         icon_path = os.path.join(CfdTools.getModulePath(), "Gui", "Icons", "monitor.svg")
         return {'Pixmap': icon_path,
-                'MenuText': QT_TRANSLATE_NOOP("CfdOF_ReportingFunctions",
+                'MenuText': QT_TRANSLATE_NOOP("FoamPlus_ReportingFunctions",
                                                      "Reporting function"),
-                'ToolTip': QT_TRANSLATE_NOOP("CfdOF_ReportingFunctions",
+                'ToolTip': QT_TRANSLATE_NOOP("FoamPlus_ReportingFunctions",
                                                     "Create a reporting function for the current case")}
 
     def IsActive(self):

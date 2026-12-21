@@ -10,12 +10,12 @@ from pathlib import Path
 import FreeCAD as App
 import FreeCADGui as Gui
 
-from CfdOF import CfdTools
-from CfdOF.Mesh import CfdMesh, CfdMeshTools
-from CfdOF.Solve import CfdCaseWriterFoam, CfdRegionCoupledInterface, CfdSolidMaterial
-from TestCfdOF import makeChtBoundaryTestCase
+from FoamPlus import CfdTools
+from FoamPlus.Mesh import CfdMesh, CfdMeshTools
+from FoamPlus.Solve import CfdCaseWriterFoam, CfdRegionCoupledInterface, CfdSolidMaterial
+from TestFoamPlus import makeChtBoundaryTestCase
 
-output_root = os.environ.get('CFDOF_NCC_MATRIX_OUTPUT', '/tmp/cfdof-ncc-mesher-matrix')
+output_root = os.environ.get('CFDOF_NCC_MATRIX_OUTPUT', '/tmp/foamplus-ncc-mesher-matrix')
 selected_scenarios = set(filter(None, os.environ.get('CFDOF_NCC_MATRIX_SCENARIOS', '').split(',')))
 old_foam = CfdTools.getFoamDir()
 try:

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LGPL-3.0-or-later
-# SPDX-FileNotice: Part of the CfdOF addon.
+# SPDX-FileNotice: Part of the FOAM-Plus addon.
 
 ################################################################################
 #                                                                              #
@@ -52,8 +52,8 @@ class CommandCfdMeanVelocityForce:
         icon_path = os.path.join(CfdTools.getModulePath(), "Gui", "Icons", "meanvelocityforce.svg")
         return {
             'Pixmap': icon_path,
-            'MenuText': QT_TRANSLATE_NOOP("CfdOF_MeanVelocityForce", "Mean velocity force"),
-            'ToolTip': QT_TRANSLATE_NOOP("CfdOF_MeanVelocityForce", "Create a mean velocity force fvOption"),
+            'MenuText': QT_TRANSLATE_NOOP("FoamPlus_MeanVelocityForce", "Mean velocity force"),
+            'ToolTip': QT_TRANSLATE_NOOP("FoamPlus_MeanVelocityForce", "Create a mean velocity force fvOption"),
         }
 
     def IsActive(self):

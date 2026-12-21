@@ -6,7 +6,7 @@
 # SPDX-FileCopyrightText: © 2019 Oliver Oxtoby <oliveroxtoby@gmail.com>
 # SPDX-FileCopyrightText: © 2022 Jonathan Bergh <bergh.jonathan@gmail.com>
 # SPDX-FileCopyrightText: © 2026 Kavin Teenakul <andythe_great@protonmail.com>
-# SPDX-FileNotice: Part of the CfdOF addon.
+# SPDX-FileNotice: Part of the FOAM-Plus addon.
 
 ################################################################################
 #                                                                              #
@@ -1516,7 +1516,7 @@ def startParaview(case_path, script_name, console_message_fn):
             paraview_cmd = args[0]
             args = args[1:] if len(args) > 1 else []
             proc.setProgram(paraview_cmd)
-            proc.setArguments([arg])
+            proc.setArguments(args)
             env = QtCore.QProcessEnvironment.systemEnvironment()
             env_vars = getRunEnvironment(True)
             for key in env_vars:

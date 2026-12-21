@@ -114,6 +114,10 @@ cacheTemporaryObjects
 %}
 functions
 {
+%{%(solver/WriteYPlus%)
+%:True
+%[system/_functions_yPlus%]
+%}
 %{%(reportingFunctionsEnabled%)
 %:True
 %[system/_functions_reporting%]

@@ -5,7 +5,7 @@
 # SPDX-FileCopyrightText: © 2017 Oliver Oxtoby (CSIR) <ooxtoby@csir.co.za>
 # SPDX-FileCopyrightText: © 2019 Oliver Oxtoby <oliveroxtoby@gmail.com>
 # SPDX-FileCopyrightText: © 2026 Kavin Teenakul <andythe_great@protonmail.com>
-# SPDX-FileNotice: Part of the CfdOF addon.
+# SPDX-FileNotice: Part of the FOAM-Plus addon.
 
 ################################################################################
 #                                                                              #
@@ -27,16 +27,18 @@
 ################################################################################
 
 import json
+from pathlib import Path
 
 import FreeCAD
 from FoamPlus import CfdTools
 from FoamPlus.Solve import CfdDriftFlux
+from FoamPlus.Solve import YPlus
 import os
 import os.path
 import shutil
 import time
 from FoamPlus.CfdConsoleProcess import CfdConsoleProcess
-from FoamPlus.Solve import CfdSolverFoam, ReactingFlow, SolverSelection
+from FoamPlus.Solve import CfdSolverFoam, ReactingFlow, SolverSelection, SolverRestart
 from FoamPlus.CfdTools import setQuantity, getQuantity, indexOrDefault, storeIfChanged
 if FreeCAD.GuiUp:
     import FreeCADGui
@@ -96,6 +98,11 @@ class TaskPanelCfdSolverControl:
         self.Timer.setInterval(1000)
         self.Timer.timeout.connect(self.updateText)
 
+        self.pausing = False
+        self.busy = False
+        self.form.pauseSolver.clicked.connect(self.pauseSolver)
+        self.form.resumeSolver.clicked.connect(self.resumeSolver)
+        self.form.resetSolver.clicked.connect(self.resetSolver)
         self.form.terminateSolver.clicked.connect(self.killSolverProcess)
         self.form.terminateSolver.setEnabled(False)
 
@@ -161,6 +168,7 @@ class TaskPanelCfdSolverControl:
             setQuantity(self.form.inputFieldEndTime, self.solver_object.EndTime)
             setQuantity(self.form.inputFieldWriteInterval, self.solver_object.TransientWriteInterval)
             setQuantity(self.form.inputFieldTimeStep, self.solver_object.TimeStep)
+        self.form.writeYPlus.setChecked(self.solver_object.WriteYPlus)
         self.form.inputParallel.setChecked(self.solver_object.Parallel)
         self.form.inputParallelCores.setValue(self.solver_object.ParallelCores)
 
@@ -182,6 +190,7 @@ class TaskPanelCfdSolverControl:
             CfdTools.storeIfChanged(self.solver_object, 'EndTime', getQuantity(self.form.inputFieldEndTime))
             CfdTools.storeIfChanged(self.solver_object, 'TransientWriteInterval', getQuantity(self.form.inputFieldWriteInterval))
             CfdTools.storeIfChanged(self.solver_object, 'TimeStep', getQuantity(self.form.inputFieldTimeStep))
+        storeIfChanged(self.solver_object, 'WriteYPlus', self.form.writeYPlus.isChecked())
         CfdTools.storeIfChanged(self.solver_object, 'Parallel', self.form.inputParallel.isChecked())
         CfdTools.storeIfChanged(self.solver_object, 'ParallelCores', self.form.inputParallelCores.value())
 
@@ -330,11 +339,67 @@ class TaskPanelCfdSolverControl:
         solverDirectory = os.path.join(self.working_dir, self.solver_object.InputCaseName)
         self.form.pb_edit_inp.setEnabled(os.path.exists(solverDirectory))
         self.form.pb_paraview.setEnabled(os.path.exists(os.path.join(solverDirectory, "pv.foam")))
-        self.form.pb_run_solver.setEnabled(os.path.exists(os.path.join(solverDirectory, "Allrun")))
+        ready = not self.busy and (self.casePath() / "Allrun").is_file()
+        self.form.pb_run_solver.setEnabled(ready)
+        self.form.resumeSolver.setEnabled(ready)
+        self.form.resetSolver.setEnabled(ready)
+        self.form.writeYPlus.setEnabled(not self.busy and YPlus.supported(self.physics_object))
+        self.form.pb_write_inp.setEnabled(not self.busy)
+        self.form.terminateSolver.setEnabled(self.busy)
+        if not self.busy:
+            self.form.pauseSolver.setEnabled(False)
         if self.form.inputParallel.isChecked():
             self.form.ParallelCoresFrame.setVisible(True)
         else:
             self.form.ParallelCoresFrame.setVisible(False)
+
+    def casePath(self):
+        return Path(self.working_dir, self.solver_object.InputCaseName).absolute()
+
+    def pauseSolver(self):
+        try:
+            SolverRestart.configure(self.casePath(), stopAt='writeNow')
+        except (OSError, ValueError) as err:
+            self.consoleMessage(str(err), 'Error')
+            return
+        self.pausing = True
+        self.pauseRequested = time.monotonic()
+        self.form.pauseSolver.setEnabled(False)
+        self.consoleMessage("Waiting for OpenFOAM to save and exit. Keep this panel open.")
+
+    def resumeSolver(self):
+        self.Start = time.time()
+        if not self.checkInstallation():
+            return
+        case = self.casePath()
+        try:
+            with CfdTools.useFoamDirectory(CfdTools.getFoamDir(CfdTools.foamSolver(self.analysis_object))):
+                runtime = CfdTools.getFoamRuntime()
+                SolverRestart.checkLauncher(case, runtime == 'MinGW' or runtime.startswith('BlueCFD'))
+            last = SolverRestart.latest(case)
+            SolverRestart.configure(case, startFrom='latestTime', stopAt='endTime')
+            self.consoleMessage(f"Resuming saved case at {last}. Pending setup changes are ignored.")
+            self.launchSolver(resume=True)
+        except (OSError, ValueError, RuntimeError) as err:
+            self.consoleMessage(str(err), 'Error')
+
+    def resetSolver(self):
+        box = QtGui.QMessageBox
+        case = self.casePath()
+        if box.question(self.form, "Reset simulation",
+                        f"Delete saved times, processor directories, logs and post-processing results in {case}? "
+                        "Initial fields and case settings will be kept.",
+                        box.Yes | box.No, box.No) != box.Yes:
+            return
+        try:
+            SolverRestart.reset(case)
+        except (OSError, ValueError) as err:
+            self.consoleMessage(str(err), 'Error')
+            return
+        self.form.comboBoxStartFrom.setCurrentIndex(0)
+        self.solver_runner.initResiduals()
+        self.consoleMessage("Results cleared. Run to start from zero.")
+        self.updateUI()
 
     def consoleMessage(self, message="", colour_type=None):
         self.console_message += \
@@ -347,6 +412,13 @@ class TaskPanelCfdSolverControl:
         self.form.textEdit_Output.moveCursor(QtGui.QTextCursor.End)
 
     def updateText(self):
+        # OpenFOAM can ignore an early change within its fileModificationSkew.
+        if self.pausing and time.monotonic() - self.pauseRequested > 6:
+            self.pauseRequested = time.monotonic()
+            try:
+                os.utime(self.casePath() / 'system/controlDict')
+            except OSError as err:
+                self.consoleMessage(str(err), 'Error')
         if self.solver_object.Proxy.solver_process.state() == QtCore.QProcess.ProcessState.Running:
             self.form.l_time.setText('Time: ' + CfdTools.formatTimer(time.time() - self.Start))
 
@@ -405,7 +477,6 @@ class TaskPanelCfdSolverControl:
         finally:
             QApplication.restoreOverrideCursor()
         self.updateUI()
-        self.form.pb_run_solver.setEnabled(True)
 
     def editSolverInputFile(self):
         case_path = os.path.join(self.working_dir, self.solver_object.InputCaseName)
@@ -479,10 +550,12 @@ class TaskPanelCfdSolverControl:
             else:
                 self.Start = time.time()
 
-        QApplication.setOverrideCursor(Qt.WaitCursor)
+        self.recordSolverRun()
+        self.launchSolver()
+
+    def recordSolverRun(self):
         FreeCADGui.doCommand("from FoamPlus import CfdTools")
         FreeCADGui.doCommand("from FoamPlus import CfdConsoleProcess")
-        self.solver_object.Proxy.solver_runner = self.solver_runner
         FreeCADGui.doCommand("proxy = FreeCAD.ActiveDocument." + self.solver_object.Name + ".Proxy")
         # This is a workaround to emit code into macro without actually running it
         FreeCADGui.doCommand("proxy.running_from_macro = True")
@@ -502,10 +575,11 @@ class TaskPanelCfdSolverControl:
             "    solver_process = CfdConsoleProcess.CfdConsoleProcess(stdout_hook=solver_runner.processOutput)\n" +
             "    solver_process.start(cmd, env_vars=env_vars, working_dir=solver_directory)\n" +
             "    solver_process.waitForFinished()\n")
-        working_dir = CfdTools.getOutputPath(self.analysis_object)
-        case_name = self.solver_object.InputCaseName
-        solver_directory = os.path.abspath(os.path.join(working_dir, case_name))
-        cmd = self.solver_runner.getSolverCmd(solver_directory)
+
+    def launchSolver(self, resume=False):
+        self.solver_object.Proxy.solver_runner = self.solver_runner
+        solver_directory = str(self.casePath())
+        cmd = self.solver_runner.getSolverCmd(solver_directory, resume=resume)
         if cmd is None:
             return
         env_vars = CfdTools.getRunEnvironment()
@@ -524,14 +598,13 @@ class TaskPanelCfdSolverControl:
         if self.solver_object.Proxy.solver_process.waitForStarted():
             # Setting solve button to inactive to ensure that two instances of the same simulation aren't started
             # simultaneously
-            self.form.pb_write_inp.setEnabled(False)
-            self.form.pb_run_solver.setEnabled(False)
-            self.form.terminateSolver.setEnabled(True)
+            self.busy = True
+            self.updateUI()
+            self.form.pauseSolver.setEnabled(True)
             self.form.pb_paraview.setEnabled(True)
             self.consoleMessage("Solver started")
         else:
             self.consoleMessage("Error starting solver", 'Error')
-        QApplication.restoreOverrideCursor()
 
     def startNextMesh(self):
         cart_mesh = self.pending_meshes.pop(0)
@@ -548,9 +621,9 @@ class TaskPanelCfdSolverControl:
         self.solver_object.Proxy.solver_process.start(
             cmd, working_dir=cart_mesh.mesh_case_dir, env_vars=env_vars)
         if self.solver_object.Proxy.solver_process.waitForStarted():
-            self.form.pb_write_inp.setEnabled(False)
-            self.form.pb_run_solver.setEnabled(False)
-            self.form.terminateSolver.setEnabled(True)
+            self.busy = True
+            self.updateUI()
+            self.form.pauseSolver.setEnabled(False)
             self.consoleMessage("Mesher started: {}".format(cart_mesh.mesh_obj.Label))
         else:
             self.mesherFinished(1)
@@ -568,22 +641,29 @@ class TaskPanelCfdSolverControl:
         # Note: solverFinished will still be called
 
     def solverFinished(self, exit_code):
-        if exit_code == 0:
+        paused = self.pausing
+        self.pausing = False
+        if paused:
+            try:
+                SolverRestart.configure(self.casePath(), stopAt='endTime')
+                if exit_code == 0:
+                    self.consoleMessage("Paused at saved time " + SolverRestart.latest(self.casePath()))
+            except (OSError, ValueError) as err:
+                self.consoleMessage(str(err), 'Error')
+        if exit_code == 0 and not paused:
             self.consoleMessage("Simulation finished successfully")
-        else:
+        elif exit_code != 0:
             self.consoleMessage("Simulation exited with error", 'Error')
         self.solver_runner.solverFinished()
-        self.form.pb_write_inp.setEnabled(True)
-        self.form.pb_run_solver.setEnabled(True)
-        self.form.terminateSolver.setEnabled(False)
+        self.busy = False
+        self.updateUI()
 
     def mesherFinished(self, exit_code):
         if exit_code == 0 and self.pending_meshes:
             self.startNextMesh()
             return
-        self.form.pb_write_inp.setEnabled(True)
-        self.form.pb_run_solver.setEnabled(True)
-        self.form.terminateSolver.setEnabled(False)
+        self.busy = False
+        self.updateUI()
         if exit_code == 0:
             self.consoleMessage("Mesher finished successfully")
             self.analysis_object.NeedsMeshRerun = False

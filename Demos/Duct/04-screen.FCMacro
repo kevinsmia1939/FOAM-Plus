@@ -5,9 +5,9 @@ rec = Draft.makeRectangle(length=87,height=100,placement=pl,face=True,support=No
 Draft.autogroup(rec)
 FreeCAD.ActiveDocument.recompute()
 
-Gui.activateWorkbench("CfdOFWorkbench")
+Gui.activateWorkbench("FoamPlusWorkbench")
 
-from CfdOF.Mesh import CfdMeshRefinement
+from FoamPlus.Mesh import CfdMeshRefinement
 CfdMeshRefinement.makeCfdMeshRefinement(App.ActiveDocument.Fusion_Mesh)
 FreeCAD.ActiveDocument.MeshRefinement.RelativeLength = 0.5
 FreeCAD.ActiveDocument.MeshRefinement.RefinementThickness = '0 mm'
@@ -19,8 +19,8 @@ FreeCAD.ActiveDocument.MeshRefinement.Internal = False
 FreeCAD.ActiveDocument.MeshRefinement.ShapeRefs = [(FreeCAD.ActiveDocument.getObject('Rectangle'), ('Face1'))]
 FreeCAD.ActiveDocument.recompute()
 
-from CfdOF.Solve import CfdFluidBoundary
-from CfdOF import CfdTools
+from FoamPlus.Solve import CfdFluidBoundary
+from FoamPlus import CfdTools
 CfdTools.getActiveAnalysis().addObject(CfdFluidBoundary.makeCfdFluidBoundary())
 
 bc = FreeCAD.ActiveDocument.CfdFluidBoundary003

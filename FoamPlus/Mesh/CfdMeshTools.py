@@ -4,7 +4,7 @@
 # SPDX-FileCopyrightText: © 2017 Alfred Bogaers (CSIR) <abogaers@csir.co.za>
 # SPDX-FileCopyrightText: © 2019 Oliver Oxtoby <oliveroxtoby@gmail.com>
 # SPDX-FileCopyrightText: © 2026 Kavin Teenakul <andythe_great@protonmail.com>
-# SPDX-FileNotice: Part of the CfdOF addon.
+# SPDX-FileNotice: Part of the FOAM-Plus addon.
 
 ################################################################################
 #                                                                              #
@@ -30,7 +30,7 @@ from FreeCAD import Units
 import os
 import tempfile
 from FoamPlus import CfdTools
-from FoamPlus.Mesh import CfdMesh
+from FoamPlus.Mesh import CfdMesh, SnappyRefinement
 import math
 import MeshPart
 from FoamPlus.TemplateBuilder import TemplateBuilder
@@ -257,6 +257,8 @@ class CfdMeshTools:
         snappy_settings['BoundaryLayers'] = {}
         snappy_settings['InternalRegions'] = {}
         snappy_settings['MovingMeshRegions'] = {}
+        snappy_settings['Wakes'] = {}
+        snappy_settings['SurfacePatches'] = {}
 
         # Make list of all faces in meshed shape with original index
         mesh_face_list = list(zip(self.part_obj.Shape.Faces, range(len(self.part_obj.Shape.Faces))))
@@ -431,6 +433,32 @@ class CfdMeshTools:
                 CfdTools.cfdWarning(
                 "No part of the boundary '{}' matched any part of the geometry '{}' being meshed\n".format(
                         bc_group[bc_id].Label, self.part_obj.Label))
+        # A selection can be split into several STL patches. Build one wake per selection.
+        surface_settings = {}
+        for mr_id, mr_obj in enumerate(mr_objs):
+            if self.mesh_obj.MeshUtility == 'snappyHexMesh' and not (
+                    mr_obj.Internal or mr_obj.Extrusion or mr_obj.MovingMeshRegion):
+                try:
+                    surface_settings[mr_id] = SnappyRefinement.settings(mr_obj, self.scale)
+                except ValueError as err:
+                    raise ValueError(f"{mr_obj.Label}: {err}") from err
+                if mr_obj.WakeRefinement:
+                    selection = CfdTools.makeShapeFromReferences(mr_obj.ShapeRefs)
+                    if selection is None:
+                        raise ValueError(f"{mr_obj.Label}: select faces to locate the wake.")
+                    snappy_settings['Wakes'][mr_obj.Name + '_wake'] = SnappyRefinement.cylinder(
+                        mr_obj, tuple(selection.BoundBox.Center), self.scale)
+                surface = CfdTools.relLenToRefinementLevel(mr_obj.RelativeLength)
+                edge = CfdTools.relLenToRefinementLevel(mr_obj.RegionEdgeRefinement)
+                maximum = SnappyRefinement.maxLevel(surface, edge, mr_obj.CurvatureLevels)
+                surface_settings[mr_id]['MaxRefinementLevel'] = maximum
+                if mr_obj.GapLevelIncrement or mr_obj.CurvatureLevels:
+                    for names, faces in zip(self.patch_names, self.patch_faces):
+                        if faces[mr_id + 1]:
+                            snappy_settings['SurfacePatches'][names[mr_id + 1]] = dict(
+                                Level=surface, MaxLevel=maximum if mr_obj.CurvatureLevels else surface,
+                                Increment=mr_obj.GapLevelIncrement)
+
         # Handle baffles
         for bc_id, bc_obj in enumerate(bc_group):
             if not boundary_applies[bc_id]:
@@ -471,7 +499,8 @@ class CfdMeshTools:
                             'RefinementLevel': refinement_level,
                             'EdgeRefinementLevel': edge_level,
                             'MaxRefinementLevel': max(refinement_level, edge_level),
-                            'Baffle': True
+                            'Baffle': True,
+                            **surface_settings.get(ri - 1, {}),
                         }
 
         for mr_id, mr_obj in enumerate(mr_objs):
@@ -571,7 +600,7 @@ class CfdMeshTools:
                                     'RefinementThickness': self.scale * Units.Quantity(
                                         mr_obj.RefinementThickness).Value,
                                     'EdgeRefinementLevel': edge_level,
-                                    'MaxRefinementLevel': max(refinement_level, edge_level),
+                                    **surface_settings[mr_id],
                                     'Baffle': False
                                 }
 
@@ -749,6 +778,12 @@ class CfdMeshTools:
                     if len(self.patch_faces[k][j]):
                         shape_patch_names_list.append(self.patch_names[k][j])
 
+            angle = self.mesh_obj.ResolveFeatureAngle
+            if not 0 < angle <= 180:
+                raise ValueError("Curvature angle must be greater than 0 and at most 180 degrees.")
+            snappy_settings['ResolveFeatureAngle'] = f'{angle:g}'
+            snappy_settings['HasSurfacePatches'] = bool(snappy_settings['SurfacePatches'])
+            snappy_settings['HasWakes'] = bool(snappy_settings['Wakes'])
             snappy_settings['ShapePatchNames'] = tuple(shape_patch_names_list)
             edge_level = CfdTools.relLenToRefinementLevel(self.mesh_obj.EdgeRefinement)
             snappy_settings['EdgeRefinementLevel'] = max(2, edge_level) if is_cht else edge_level

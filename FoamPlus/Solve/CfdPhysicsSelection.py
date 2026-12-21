@@ -5,7 +5,7 @@
 # SPDX-FileCopyrightText: © 2019 Oliver Oxtoby <oliveroxtoby@gmail.com>
 # SPDX-FileCopyrightText: © 2022 Jonathan Bergh <bergh.jonathan@gmail.com>
 # SPDX-FileCopyrightText: © 2026 Kavin Teenakul <andythe_great@protonmail.com>
-# SPDX-FileNotice: Part of the CfdOF addon.
+# SPDX-FileNotice: Part of the FOAM-Plus addon.
 
 ################################################################################
 #                                                                              #
@@ -57,9 +57,9 @@ class CommandCfdPhysicsSelection:
     def GetResources(self):
         icon_path = os.path.join(CfdTools.getModulePath(), "Gui", "Icons", "physics.svg")
         return {'Pixmap': icon_path,
-                'MenuText': QT_TRANSLATE_NOOP("CfdOF_PhysicsModel", "Select models"),
+                'MenuText': QT_TRANSLATE_NOOP("FoamPlus_PhysicsModel", "Select models"),
                 'Accel': "",
-                'ToolTip': QT_TRANSLATE_NOOP("CfdOF_PhysicsModel", "Select the physics model")}
+                'ToolTip': QT_TRANSLATE_NOOP("FoamPlus_PhysicsModel", "Select the physics model")}
 
     def IsActive(self):
         return CfdTools.getActiveAnalysis() is not None

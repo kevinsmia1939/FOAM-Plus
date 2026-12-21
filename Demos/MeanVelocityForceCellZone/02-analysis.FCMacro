@@ -1,16 +1,16 @@
-from CfdOF import CfdAnalysis
-from CfdOF import CfdTools
+from FoamPlus import CfdAnalysis
+from FoamPlus import CfdTools
 
 # make the analysis
 analysis = CfdAnalysis.makeCfdAnalysis('CfdAnalysis')
 CfdTools.setActiveAnalysis(analysis)
-from CfdOF.Solve import CfdPhysicsSelection
+from FoamPlus.Solve import CfdPhysicsSelection
 analysis.addObject(CfdPhysicsSelection.makeCfdPhysicsSelection())
-from CfdOF.Solve import CfdFluidMaterial
+from FoamPlus.Solve import CfdFluidMaterial
 analysis.addObject(CfdFluidMaterial.makeCfdFluidMaterial('FluidProperties'))
-from CfdOF.Solve import CfdInitialiseFlowField
+from FoamPlus.Solve import CfdInitialiseFlowField
 analysis.addObject(CfdInitialiseFlowField.makeCfdInitialFlowField())
-from CfdOF.Solve import CfdSolverFoam
+from FoamPlus.Solve import CfdSolverFoam
 analysis.addObject(CfdSolverFoam.makeCfdSolverFoam())
 App.ActiveDocument.PhysicsModel.Time = 'Transient'
 App.ActiveDocument.PhysicsModel.Turbulence = 'DES'

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: LGPL-3.0-or-later
-# SPDX-FileNotice: Part of the CfdOF addon.
+# SPDX-FileNotice: Part of the FOAM-Plus addon.
 
 """Settings and dedicated setup dialog for the OpenCFD MPPICFoam solver."""
 
@@ -151,8 +151,8 @@ class CommandCfdMppicSetup:
     def GetResources(self):
         return {
             "Pixmap": os.path.join(CfdTools.getModulePath(), "Gui", "Icons", "mppicfoam.svg"),
-            "MenuText": FreeCAD.Qt.QT_TRANSLATE_NOOP("CfdOF_MppicSetup", "MPPICFoam particle setup"),
-            "ToolTip": FreeCAD.Qt.QT_TRANSLATE_NOOP("CfdOF_MppicSetup", "Configure Lagrangian particle parcels"),
+            "MenuText": FreeCAD.Qt.QT_TRANSLATE_NOOP("FoamPlus_MppicSetup", "MPPICFoam particle setup"),
+            "ToolTip": FreeCAD.Qt.QT_TRANSLATE_NOOP("FoamPlus_MppicSetup", "Configure Lagrangian particle parcels"),
         }
 
     def IsActive(self):

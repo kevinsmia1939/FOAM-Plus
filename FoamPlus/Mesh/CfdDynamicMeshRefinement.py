@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: LGPL-3.0-or-later
 # SPDX-FileCopyrightText: © 2022 Jonathan Bergh <bergh.jonathan@gmail.com>
 # SPDX-FileCopyrightText: © 2022 Oliver Oxtoby <oliveroxtoby@gmail.com>
-# SPDX-FileNotice: Part of the CfdOF addon.
+# SPDX-FileNotice: Part of the FOAM-Plus addon.
 
 ################################################################################
 #                                                                              #
@@ -46,9 +46,9 @@ class CommandGroupDynamicMeshRefinement:
     def GetResources(self):
         icon_path = os.path.join(CfdTools.getModulePath(), "Gui", "Icons", "mesh_dynamic.svg")
         return {#'Pixmap': icon_path,
-                'MenuText': QT_TRANSLATE_NOOP("CfdOF_GroupDynamicMeshRefinement", "Dynamic mesh refinement"),
+                'MenuText': QT_TRANSLATE_NOOP("FoamPlus_GroupDynamicMeshRefinement", "Dynamic mesh refinement"),
                 'Accel': "M, D",
-                'ToolTip': QT_TRANSLATE_NOOP("CfdOF_GroupDynamicMeshRefinement", "Allows adaptive refinement of the mesh")}
+                'ToolTip': QT_TRANSLATE_NOOP("FoamPlus_GroupDynamicMeshRefinement", "Allows adaptive refinement of the mesh")}
 
     def IsActive(self):
         sel = FreeCADGui.Selection.getSelection()
@@ -90,9 +90,9 @@ class CommandDynamicMeshInterfaceRefinement:
     def GetResources(self):
         icon_path = os.path.join(CfdTools.getModulePath(), "Gui", "Icons", "mesh_dynamic.svg")
         return {'Pixmap': icon_path,
-                'MenuText': QT_TRANSLATE_NOOP("CfdOF_DynamicMeshInterfaceRefinement", "Interface dynamic refinement"),
+                'MenuText': QT_TRANSLATE_NOOP("FoamPlus_DynamicMeshInterfaceRefinement", "Interface dynamic refinement"),
                 'Accel': "M, D",
-                'ToolTip': QT_TRANSLATE_NOOP("CfdOF_DynamicMeshInterfaceRefinement",
+                'ToolTip': QT_TRANSLATE_NOOP("FoamPlus_DynamicMeshInterfaceRefinement",
                 "Activates adaptive mesh refinement at free-surface interfaces")}
 
     def IsActive(self):
@@ -143,9 +143,9 @@ class CommandDynamicMeshShockRefinement:
     def GetResources(self):
         icon_path = os.path.join(CfdTools.getModulePath(), "Gui", "Icons", "mesh_dynamic.svg")
         return {'Pixmap': icon_path,
-                'MenuText': QT_TRANSLATE_NOOP("CfdOF_DynamicMeshShockRefinement", "Shockwave dynamic refinement"),
+                'MenuText': QT_TRANSLATE_NOOP("FoamPlus_DynamicMeshShockRefinement", "Shockwave dynamic refinement"),
                 'Accel': "M, S",
-                'ToolTip': QT_TRANSLATE_NOOP("CfdOF_DynamicMeshShockRefinement",
+                'ToolTip': QT_TRANSLATE_NOOP("FoamPlus_DynamicMeshShockRefinement",
                 "Activates adaptive mesh refinement for shocks")}
 
     def IsActive(self):

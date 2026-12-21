@@ -1,21 +1,21 @@
 # Gui.runCommand('Std_OrthographicCamera',1)
 ### Begin command Std_Workbench
-# Gui.activateWorkbench("CfdOFWorkbench")
+# Gui.activateWorkbench("FoamPlusWorkbench")
 ### End command Std_Workbench
-### Begin command CfdOF_Analysis
-from CfdOF import CfdAnalysis
-from CfdOF import CfdTools
+### Begin command FoamPlus_Analysis
+from FoamPlus import CfdAnalysis
+from FoamPlus import CfdTools
 analysis = CfdAnalysis.makeCfdAnalysis('CfdAnalysis')
 CfdTools.setActiveAnalysis(analysis)
-from CfdOF.Solve import CfdPhysicsSelection
+from FoamPlus.Solve import CfdPhysicsSelection
 analysis.addObject(CfdPhysicsSelection.makeCfdPhysicsSelection())
-from CfdOF.Solve import CfdFluidMaterial
+from FoamPlus.Solve import CfdFluidMaterial
 analysis.addObject(CfdFluidMaterial.makeCfdFluidMaterial('FluidProperties'))
-from CfdOF.Solve import CfdInitialiseFlowField
+from FoamPlus.Solve import CfdInitialiseFlowField
 analysis.addObject(CfdInitialiseFlowField.makeCfdInitialFlowField())
-from CfdOF.Solve import CfdSolverFoam
+from FoamPlus.Solve import CfdSolverFoam
 analysis.addObject(CfdSolverFoam.makeCfdSolverFoam())
-### End command CfdOF_Analysis
+### End command FoamPlus_Analysis
 # Gui.Selection.addSelection('PeriodicBoundaryAndMeanVelocityForce','PhysicsModel')
 # App.getDocument('PeriodicBoundaryAndMeanVelocityForce').getObject('PhysicsModel').ViewObject.doubleClicked()
 App.ActiveDocument.PhysicsModel.Turbulence = 'RANS'

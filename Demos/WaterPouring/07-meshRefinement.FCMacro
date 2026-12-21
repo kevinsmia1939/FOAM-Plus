@@ -1,5 +1,5 @@
 # make a volume mesh refinement
-from CfdOF.Mesh import CfdMeshRefinement
+from FoamPlus.Mesh import CfdMeshRefinement
 CfdMeshRefinement.makeCfdMeshRefinement(App.ActiveDocument.Body004_Mesh)
 App.ActiveDocument.MeshRefinement001.Internal = True
 FreeCAD.ActiveDocument.MeshRefinement001.ShapeRefs = [

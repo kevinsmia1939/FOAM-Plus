@@ -1,12 +1,12 @@
 import FreeCAD
-from CfdOF import CfdAnalysis
-from CfdOF import CfdTools
-from CfdOF.Solve import CfdPhysicsSelection
-from CfdOF.Solve import CfdFluidMaterial
-from CfdOF.Solve import CfdInitialiseFlowField
-from CfdOF.Solve import CfdSolverFoam
-from CfdOF.Mesh import CfdMesh
-from CfdOF.Mesh import CfdMeshRefinement
+from FoamPlus import CfdAnalysis
+from FoamPlus import CfdTools
+from FoamPlus.Solve import CfdPhysicsSelection
+from FoamPlus.Solve import CfdFluidMaterial
+from FoamPlus.Solve import CfdInitialiseFlowField
+from FoamPlus.Solve import CfdSolverFoam
+from FoamPlus.Mesh import CfdMesh
+from FoamPlus.Mesh import CfdMeshRefinement
 
 analysis = CfdAnalysis.makeCfdAnalysis('CfdAnalysis')
 CfdTools.setActiveAnalysis(analysis)
@@ -51,7 +51,7 @@ FreeCAD.ActiveDocument.MeshRefinement.ShapeRefs = [
 (FreeCAD.ActiveDocument.getObject('body002'), ('',))]
 FreeCAD.ActiveDocument.recompute()
 
-from CfdOF.Mesh import CfdMeshRefinement
+from FoamPlus.Mesh import CfdMeshRefinement
 CfdMeshRefinement.makeCfdMeshRefinement(App.ActiveDocument.Compound_Mesh)
 FreeCAD.ActiveDocument.MeshRefinement001.RelativeLength = 0.007
 FreeCAD.ActiveDocument.MeshRefinement001.RefinementThickness = '5 mm'

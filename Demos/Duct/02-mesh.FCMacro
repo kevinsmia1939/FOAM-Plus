@@ -1,14 +1,14 @@
-from CfdOF import CfdAnalysis
+from FoamPlus import CfdAnalysis
 analysis = CfdAnalysis.makeCfdAnalysis('CfdAnalysis')
-from CfdOF import CfdTools
+from FoamPlus import CfdTools
 CfdTools.setActiveAnalysis(analysis)
-from CfdOF.Solve import CfdPhysicsSelection
+from FoamPlus.Solve import CfdPhysicsSelection
 analysis.addObject(CfdPhysicsSelection.makeCfdPhysicsSelection())
-from CfdOF.Solve import CfdFluidMaterial
+from FoamPlus.Solve import CfdFluidMaterial
 analysis.addObject(CfdFluidMaterial.makeCfdFluidMaterial('FluidProperties'))
-from CfdOF.Solve import CfdInitialiseFlowField
+from FoamPlus.Solve import CfdInitialiseFlowField
 analysis.addObject(CfdInitialiseFlowField.makeCfdInitialFlowField())
-from CfdOF.Solve import CfdSolverFoam
+from FoamPlus.Solve import CfdSolverFoam
 analysis.addObject(CfdSolverFoam.makeCfdSolverFoam())
 
 obj = FreeCAD.ActiveDocument.PhysicsModel
@@ -21,7 +21,7 @@ obj.gz = '0 mm/s^2'
 
 FreeCAD.ActiveDocument.FluidProperties.Material = {'Name': 'Air', 'Description': 'Standard air properties at 20 Degrees Celsius and 1 atm', 'Density': '1.20 kg/m^3', 'DynamicViscosity': '1.80e-5 kg/m/s', 'MolarMass': '0.0289643897748887 kg/mol', 'Cp': '1004.703 J/kg/K', 'SutherlandConstant': '1.4579326545176254e-06 kg/m/s/K^0.5', 'SutherlandTemperature': '110.4 K'}
 
-from CfdOF.Mesh import CfdMesh
+from FoamPlus.Mesh import CfdMesh
 CfdMesh.makeCfdMesh('Fusion_Mesh')
 App.ActiveDocument.ActiveObject.Part = App.ActiveDocument.Fusion
 CfdTools.getActiveAnalysis().addObject(App.ActiveDocument.ActiveObject)
@@ -33,7 +33,7 @@ FreeCAD.ActiveDocument.Fusion_Mesh.CellsBetweenLevels = 3
 FreeCAD.ActiveDocument.Fusion_Mesh.EdgeRefinement = 1.0
 FreeCAD.ActiveDocument.Fusion_Mesh.PointInMesh = {'x': '487.7 mm', 'y': '41.5 mm', 'z': '54.03 mm'}
 
-from CfdOF.Solve import CfdFluidBoundary
+from FoamPlus.Solve import CfdFluidBoundary
 CfdTools.getActiveAnalysis().addObject(CfdFluidBoundary.makeCfdFluidBoundary())
 
 bc = FreeCAD.ActiveDocument.CfdFluidBoundary

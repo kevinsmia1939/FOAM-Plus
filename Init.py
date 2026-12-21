@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-or-later
 # SPDX-FileCopyrightText: © 2021 Oliver Oxtoby <oliveroxtoby@gmail.com>
-# SPDX-FileNotice: Part of the CfdOF addon.
+# SPDX-FileNotice: Part of the FOAM-Plus addon.
 
 ################################################################################
 #                                                                              #
@@ -21,6 +21,9 @@
 #                                                                              #
 ################################################################################/
 
+
+# Register legacy proxy imports before FreeCAD restores documents.
+import FoamPlus.LegacyImports
 
 # Import/export types
 FreeCAD.addImportType("Multi-part ASCII STL Mesh (*.stl *.ast)", "FoamPlus.CfdImportSTL")

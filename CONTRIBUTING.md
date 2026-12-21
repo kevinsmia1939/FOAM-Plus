@@ -68,11 +68,11 @@ in the unit test framework.
 In order to run the tests, the following command can be used from the terminal:
 
 ```bash
-FreeCAD -t TestCfdOF
+FreeCAD -t TestFoamPlus
 ```
 
 Alternatively, from FreeCAD, select the 'Testing framework' workbench, choose the 'Self-test' button,
-select the 'TestCfdOF' test name and click 'Start'.
+select the 'TestFoamPlus' test name and click 'Start'.
 
 ### Style guide
 

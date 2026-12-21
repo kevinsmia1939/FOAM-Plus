@@ -8,7 +8,7 @@ runParallel()
     sol=$(basename -- "$1")
     sol="${sol%.*}"
     shift
-    if [ -f log."$sol" ]; then rm log."$sol"; fi
+    if [ "$FOAMPLUS_RESUME" != resume ] && [ -f log."$sol" ]; then rm log."$sol"; fi
     export OMPI_MCA_btl_vader_single_copy_mechanism=none  # Workaround for open-mpi/docker bug
 %{%(system/hostFileRequired%)
 %:False
@@ -24,12 +24,13 @@ runCommand()
 {
     sol=$(basename -- "$1")
     sol="${sol%.*}"
-    if [ -f log."$sol" ]; then rm log."$sol"; fi
+    if [ "$FOAMPLUS_RESUME" != resume ] && [ -f log."$sol" ]; then rm log."$sol"; fi
     "$@" 1> >(tee -a log."$sol") 2> >(tee -a log."$sol" >&2)
     err=$?
     if [ ! $err -eq 0 ]; then exit $err; fi
 }
 
+FOAMPLUS_RESUME="${1:-}"
 # Unset and source bashrc
 %{%(system/FoamRuntime%)
 %:Posix
@@ -89,6 +90,7 @@ then
 else
     CHT_VARIANT=esi
 fi
+if [ "$FOAMPLUS_RESUME" != resume ]; then
 %{%(solidPeriodics%)
 if $CHT_FOUNDATION
 then
@@ -109,6 +111,7 @@ runCommand rm -f constant/%(multiRegionFluidNames/%(0%)%)/fvOptions system/%(mul
 %}
 runCommand cp -r "system/chtVariants/$CHT_VARIANT/constant/." constant/
 runCommand cp -r "system/chtVariants/$CHT_VARIANT/system/." system/
+fi
 
 %}
 %{%(solver/SolverName%)
@@ -122,7 +125,9 @@ fi
 %}
 %{%(mppicCarrierForce%)
 %:True
-runCommand python3 system/buildMppicCarrierSolver.py
+if [ "$FOAMPLUS_RESUME" != resume ]; then
+    runCommand python3 system/buildMppicCarrierSolver.py
+fi
 MPPIC_SOLVER="$PWD/system/mppicCarrierSolver/bin/MPPICFoam"
 
 %}
@@ -133,10 +138,13 @@ then
     echo "Selective outlets require OpenCFD." >&2
     exit 1
 fi
-runCommand python3 system/FilteredDrift.py %(solver/SolverName%)
+if [ "$FOAMPLUS_RESUME" != resume ]; then
+    runCommand python3 system/FilteredDrift.py %(solver/SolverName%)
+fi
 export PATH="$PWD/system/filteredDrift/%(solver/SolverName%)/bin:$PATH"
 
 %}
+if [ "$FOAMPLUS_RESUME" != resume ]; then
 # Copy mesh from mesh case dir if available
 %{%(multiRegionUseSplitMeshRegions%)
 %:True
@@ -391,9 +399,11 @@ runCommand topoSet -dict system/topoSetMppicAmiDict
 runCommand decomposePar -force
 %}
 
+fi
 # Pick up number of parallel processes
 NPROC=$(foamDictionary -entry "numberOfSubdomains" -value system/decomposeParDict)
-
+if [ "$FOAMPLUS_RESUME" != resume ]; then
+:
 %{%(dynamicMeshEnabled%)
 %:False
 %{%(multiRegionEnabled%)
@@ -454,6 +464,7 @@ rm -f processor*/0/phi
 %}
 
 %}
+fi
 # Run application in parallel
 # Detect new foamRun in Foundation versions >= 11 and translate solver
 which foamRun > /dev/null 2>&1
@@ -537,6 +548,7 @@ rm -f 0/phi
 %}
 
 %}
+fi
 # Run application
 # Detect new foamRun in Foundation versions >= 11 and translate solver
 which foamRun > /dev/null 2>&1

@@ -1,6 +1,6 @@
 # make the open boundary condition
-from CfdOF.Solve import CfdFluidBoundary
-from CfdOF import CfdTools
+from FoamPlus.Solve import CfdFluidBoundary
+from FoamPlus import CfdTools
 CfdTools.getActiveAnalysis().addObject(CfdFluidBoundary.makeCfdFluidBoundary())
 App.ActiveDocument.CfdFluidBoundary.Label = 'open'
 FreeCAD.ActiveDocument.CfdFluidBoundary.BoundaryType = 'open'

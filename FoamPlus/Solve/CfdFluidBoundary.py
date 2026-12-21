@@ -5,7 +5,7 @@
 # SPDX-FileCopyrightText: © 2019 Oliver Oxtoby <oliveroxtoby@gmail.com>
 # SPDX-FileCopyrightText: © 2022 Jonathan Bergh <bergh.jonathan@gmail.com>
 # SPDX-FileCopyrightText: © 2026 Kavin Teenakul <andythe_great@protonmail.com>
-# SPDX-FileNotice: Part of the CfdOF addon.
+# SPDX-FileNotice: Part of the FOAM-Plus addon.
 
 ################################################################################
 #                                                                              #
@@ -301,9 +301,9 @@ class CommandCfdFluidBoundary:
         icon_path = os.path.join(CfdTools.getModulePath(), "Gui", "Icons", "boundary.svg")
         return {
             'Pixmap': icon_path,
-            'MenuText': QT_TRANSLATE_NOOP("CfdOF_FluidBoundary", "Fluid boundary"),
+            'MenuText': QT_TRANSLATE_NOOP("FoamPlus_FluidBoundary", "Fluid boundary"),
             'Accel': "C, W",
-            'ToolTip': QT_TRANSLATE_NOOP("CfdOF_FluidBoundary", "Creates a CFD fluid boundary")}
+            'ToolTip': QT_TRANSLATE_NOOP("FoamPlus_FluidBoundary", "Creates a CFD fluid boundary")}
 
     def IsActive(self):
         return CfdTools.getActiveAnalysis() is not None
@@ -331,8 +331,8 @@ class CommandCfdSolidBoundary(CommandCfdFluidBoundary):
     def GetResources(self):
         return {
             'Pixmap': os.path.join(CfdTools.getModulePath(), "Gui", "Icons", "solid_boundary.svg"),
-            'MenuText': QT_TRANSLATE_NOOP("CfdOF_SolidBoundary", "Solid boundary"),
-            'ToolTip': QT_TRANSLATE_NOOP("CfdOF_SolidBoundary", "Assign a thermal or periodic condition to solid faces")}
+            'MenuText': QT_TRANSLATE_NOOP("FoamPlus_SolidBoundary", "Solid boundary"),
+            'ToolTip': QT_TRANSLATE_NOOP("FoamPlus_SolidBoundary", "Assign a thermal or periodic condition to solid faces")}
 
     def Activated(self):
         selection = [(entry.Object, tuple(entry.SubElementNames))
@@ -974,8 +974,8 @@ class ViewProviderCfdFluidBoundary:
         return True
 
     def doubleClicked(self, vobj):
-        if FreeCADGui.activeWorkbench().name() != 'CfdOFWorkbench':
-            FreeCADGui.activateWorkbench("CfdOFWorkbench")
+        if FreeCADGui.activeWorkbench().name() != 'FoamPlusWorkbench':
+            FreeCADGui.activateWorkbench("FoamPlusWorkbench")
         gui_doc = FreeCADGui.getDocument(vobj.Object.Document)
         if not gui_doc.getInEdit():
             gui_doc.setEdit(vobj.Object.Name)

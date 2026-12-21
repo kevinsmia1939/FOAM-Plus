@@ -2,8 +2,8 @@
 
 import FreeCAD as App
 
-from CfdOF import CfdTools
-from CfdOF.Solve import CfdMeanVelocityForce
+from FoamPlus import CfdTools
+from FoamPlus.Solve import CfdMeanVelocityForce
 
 fan = App.ActiveDocument.addObject("Part::Cylinder", "Cylinder")
 fan.Label = "fan"

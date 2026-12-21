@@ -290,6 +290,20 @@
            </property>
           </widget>
          </item>
+         <item row="3" column="0" colspan="2">
+          <widget class="QLabel" name="labelCurvatureAngle">
+           <property name="text"><string>Curvature angle</string></property>
+          </widget>
+         </item>
+         <item row="3" column="2">
+          <widget class="QDoubleSpinBox" name="curvatureAngle">
+           <property name="toolTip"><string>Mesh-wide angle between surface normals. Smaller angles capture more gradual curves where extra levels are allowed.</string></property>
+           <property name="suffix"><string>°</string></property>
+           <property name="minimum"><double>0.01</double></property>
+           <property name="maximum"><double>180</double></property>
+           <property name="value"><double>30</double></property>
+          </widget>
+         </item>
          <item row="0" column="2">
           <widget class="QSpinBox" name="if_cellsbetweenlevels">
            <property name="minimum">

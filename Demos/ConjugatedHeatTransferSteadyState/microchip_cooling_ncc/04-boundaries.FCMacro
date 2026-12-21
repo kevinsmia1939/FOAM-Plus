@@ -2,9 +2,9 @@
 
 import FreeCAD as App
 
-from CfdOF import CfdTools
-from CfdOF.Solve import CfdFluidBoundary
-from CfdOF.Solve import CfdRegionCoupledInterface
+from FoamPlus import CfdTools
+from FoamPlus.Solve import CfdFluidBoundary
+from FoamPlus.Solve import CfdRegionCoupledInterface
 
 
 def generated_region_for_source(source_name):

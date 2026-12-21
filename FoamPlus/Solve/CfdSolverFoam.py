@@ -5,7 +5,7 @@
 # SPDX-FileCopyrightText: © 2017 Alfred Bogaers (CSIR) <abogaers@csir.co.za>
 # SPDX-FileCopyrightText: © 2019 Oliver Oxtoby <oliveroxtoby@gmail.com>
 # SPDX-FileCopyrightText: © 2026 Kavin Teenakul <andythe_great@protonmail.com>
-# SPDX-FileNotice: Part of the CfdOF addon.
+# SPDX-FileNotice: Part of the FOAM-Plus addon.
 
 ################################################################################
 #                                                                              #
@@ -57,9 +57,9 @@ class CommandCfdSolverFoam:
     def GetResources(self):
         icon_path = os.path.join(CfdTools.getModulePath(), "Gui", "Icons", "solver.svg")
         return {'Pixmap': icon_path,
-                'MenuText': QT_TRANSLATE_NOOP("CfdOF_SolverControl", "Solver job control"),
+                'MenuText': QT_TRANSLATE_NOOP("FoamPlus_SolverControl", "Solver job control"),
                 'Accel': "S, C",
-                'ToolTip': QT_TRANSLATE_NOOP("CfdOF_SolverControl", "Edit properties and run solver")}
+                'ToolTip': QT_TRANSLATE_NOOP("FoamPlus_SolverControl", "Edit properties and run solver")}
 
     def IsActive(self):
         return CfdTools.getActiveAnalysis() is not None
@@ -308,6 +308,11 @@ class CfdSolverFoam(object):
             QT_TRANSLATE_NOOP("App::Property", "Output time interval"),
         )
 
+        addObjectProperty(
+            obj, "WriteYPlus", False, "App::PropertyBool", "Results",
+            QT_TRANSLATE_NOOP("App::Property", "Write wall y+ at each saved time"),
+        )
+
         self.residual_plotter = TimePlot(
             title="Simulation residuals", y_label="Initial residual", is_log=True
         )
@@ -401,8 +406,8 @@ class ViewProviderCfdSolverFoam:
         return True
 
     def doubleClicked(self, vobj):
-        if FreeCADGui.activeWorkbench().name() != 'CfdOFWorkbench':
-            FreeCADGui.activateWorkbench("CfdOFWorkbench")
+        if FreeCADGui.activeWorkbench().name() != 'FoamPlusWorkbench':
+            FreeCADGui.activateWorkbench("FoamPlusWorkbench")
         doc = FreeCADGui.getDocument(vobj.Object.Document)
         if not CfdTools.getActiveAnalysis():
             analysis_obj = CfdTools.getParentAnalysisObject(self.Object)

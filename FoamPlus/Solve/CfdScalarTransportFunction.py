@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: LGPL-3.0-or-later
 # SPDX-FileCopyrightText: © 2022 Jonathan Bergh <bergh.jonathan@gmail.com>
 # SPDX-FileCopyrightText: © 2022 Oliver Oxtoby <oliveroxtoby@gmail.com>
-# SPDX-FileNotice: Part of the CfdOF addon.
+# SPDX-FileNotice: Part of the FOAM-Plus addon.
 
 ################################################################################
 #                                                                              #
@@ -50,9 +50,9 @@ class CommandCfdScalarTransportFunction:
     def GetResources(self):
         icon_path = os.path.join(CfdTools.getModulePath(), "Gui", "Icons", "scalartransport.svg")
         return {'Pixmap': icon_path,
-                'MenuText': QT_TRANSLATE_NOOP("CfdOF_ScalarTransportFunctions",
+                'MenuText': QT_TRANSLATE_NOOP("FoamPlus_ScalarTransportFunctions",
                                                      "Cfd scalar transport function"),
-                'ToolTip': QT_TRANSLATE_NOOP("CfdOF_ScalarTransportFunctions",
+                'ToolTip': QT_TRANSLATE_NOOP("FoamPlus_ScalarTransportFunctions",
                                                     "Create a scalar transport function")}
 
     def IsActive(self):

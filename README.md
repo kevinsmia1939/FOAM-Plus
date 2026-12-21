@@ -1,12 +1,64 @@
-# FOAM-Plus
+# FOAM+
 
-FOAM-Plus is a fork of [CfdOF](https://github.com/jaheyns/CfdOF), a FreeCAD
+FOAM+ is a fork of [CfdOF](https://github.com/jaheyns/CfdOF), a FreeCAD
 workbench for setting up and running OpenFOAM simulations. The default branch
 is `experimental`.
 
+## Refining a snappyHexMesh mesh
+
+Choose **snappyHexMesh**, create a **Mesh refinement**, and select **Surface refinement**
+and the faces to refine. You can combine four settings on the same selection.
+
+| Tab | How to use it |
+| --- | --- |
+| Gap | Select opposing faces and set **Extra levels** to refine narrow clearances. Zero turns it off. |
+| Distance | Add bands in order of increasing distance from the faces. For example, use level 3 within 2 mm and level 1 out to 8 mm. Levels must stay constant or decrease outwards. Remove all bands to use **Refinement thickness** again. |
+| Wake | Enable **Refine wake cylinder** and enter a global downstream direction, length, radius and level. The cylinder starts at the centre of the selected faces’ bounding box. Select the trailing face to start there, or create separate refinements for separate wakes. |
+| Curvature | Set **Extra levels** to allow finer cells where nearby surface normals differ by more than the mesh’s **Curvature angle**. Zero leaves the existing surface and edge levels unchanged. |
+
+Set **Curvature angle** in the main snappyHexMesh panel. The angle applies
+to the whole mesh and defaults to 30°. Smaller angles capture more gradual
+curves. Start with one extra level and check the cell count. In a test with
+a spherical obstacle, an 8° threshold and two extra levels increased the mesh
+from 3,239 cells to about 29,000. The result depends on the geometry, surface
+tessellation and background cell size.
+
+Distance and wake levels are relative to the background mesh. Level 1 halves
+the cell width and level 2 quarters it. Gap levels are additional to the
+surface refinement. The wake is a fixed region, so choose the direction from
+the expected flow. Rewrite and rerun the mesh after changing these settings.
+
+## Pausing and resuming a simulation
+
+In **Solver Job Control**, select **Pause** and keep the panel open until it
+reports the saved time. OpenFOAM finishes a step, writes the fields and exits.
+**Stop** terminates immediately and may leave an incomplete write.
+
+Use **Resume** to continue the existing case, even after reopening FreeCAD.
+It uses the settings on disk, including the original end time and processor
+count. Keep the case directory and all processor folders together. **Write
+Case** replaces the case and deletes results. Older launch scripts cannot
+resume safely, so back up existing results before writing a new case.
+
+**Reset** asks for confirmation before removing saved times, processor
+directories, logs and post-processing results. It keeps the initial fields
+and mesh. Select **Run** to start again from zero.
+
+## Checking wall y+
+
+For single-phase or multi-region RANS, LES and DES simulations, enable
+**Solver Job Control → Results → Write y+** before writing the case. OpenFOAM
+calculates y+ from the flow solution at each output time. Only fluid regions
+are included in multi-region cases.
+
+Use **ParaView** for all y+ analysis and visualization. Select the OpenFOAM
+reader, enable the `yPlus` cell array and select the wall patches under
+**Mesh Regions**. Deselect `internalMesh`, click **Apply**, then show the
+reader as a surface and color it by cell `yPlus` at the desired time.
+
 ## Choosing a solver
 
-In **FOAM-Plus preferences**, enter your OpenCFD directory, your Foundation
+In **FOAM+ preferences**, enter your OpenCFD directory, your Foundation
 directory, or both. **Physics Model → Solver** automatically uses the matching
 installation for distribution-specific solvers. Shared solvers use your
 selected default. Rewrite the mesh and case scripts after switching installations.
@@ -24,13 +76,13 @@ fraction triggers a warning, but local concentrations can still exceed it.
 
 ### Initial settling
 
-In **Initialise Fields → Volume Fractions**, choose **Initial distribution**
+In **Drift flux setup**, choose **Initial distribution**
 and enter the overall suspension fraction. A mean of 0.20 with a bed solids
 fraction of 0.60 fills one third of the volume. Automatic uses the configured
 maximum, or 0.60 when the maximum is 1 to leave room for carrier fluid.
 
 For MPPIC choose **Fluid volume → Initial distribution** in the particle panel.
-Number density applies to the whole mesh. FOAM-Plus rounds to whole parcels
+Number density applies to the whole mesh. FOAM+ rounds to whole parcels
 and fills cells from the selected side up to their packing capacity. Parcels
 in the same cell start at its centre. Choose fewer particles per parcel if
 the mesh cannot accommodate the requested number.

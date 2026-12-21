@@ -20,4 +20,7 @@ class _LegacyImports:
         sys.modules[name] = importlib.import_module("FoamPlus" + name[len("CfdOF"):])
 
 
-sys.meta_path.insert(0, _LegacyImports())
+# Give an installed upstream workbench precedence.
+if importlib.util.find_spec("CfdOF") is None:
+    sys.meta_path.insert(0, _LegacyImports())
+    sys.modules["CfdOF"] = importlib.import_module("FoamPlus")

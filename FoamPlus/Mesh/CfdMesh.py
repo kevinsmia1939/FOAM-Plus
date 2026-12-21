@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: LGPL-3.0-or-later
 # SPDX-FileCopyrightText: © 2019 Oliver Oxtoby <oliveroxtoby@gmail.com>
 # SPDX-FileCopyrightText: © 2026 Kavin Teenakul <andythe_great@protonmail.com>
-# SPDX-FileNotice: Part of the CfdOF addon.
+# SPDX-FileNotice: Part of the FOAM-Plus addon.
 
 ################################################################################
 #                                                                              #
@@ -80,9 +80,9 @@ class CommandCfdMeshFromShape:
     def GetResources(self):
         icon_path = os.path.join(CfdTools.getModulePath(), "Gui", "Icons", "mesh.svg")
         return {'Pixmap': icon_path,
-                'MenuText': QT_TRANSLATE_NOOP("CfdOF_MeshFromShape",
+                'MenuText': QT_TRANSLATE_NOOP("FoamPlus_MeshFromShape",
                                                      "CFD mesh"),
-                'ToolTip': QT_TRANSLATE_NOOP("CfdOF_MeshFromShape",
+                'ToolTip': QT_TRANSLATE_NOOP("FoamPlus_MeshFromShape",
                                                     "Create a mesh using cfMesh, snappyHexMesh or gmsh")}
 
     def IsActive(self):
@@ -282,6 +282,11 @@ class CfdMesh:
             QT_TRANSLATE_NOOP("App::Property", "Relative edge (feature) refinement"),
         )
 
+        addObjectProperty(
+            obj, "ResolveFeatureAngle", 30.0, "App::PropertyFloat", "Mesh Parameters",
+            QT_TRANSLATE_NOOP("App::Property", "Angle between surface normals for snappyHexMesh refinement (degrees)"),
+        )
+
         # PolyDualMesh
         addObjectProperty(
             obj,
@@ -417,8 +422,8 @@ class ViewProviderCfdMesh:
         FreeCADGui.Control.closeDialog()
 
     def doubleClicked(self, vobj):
-        if FreeCADGui.activeWorkbench().name() != 'CfdOFWorkbench':
-            FreeCADGui.activateWorkbench("CfdOFWorkbench")
+        if FreeCADGui.activeWorkbench().name() != 'FoamPlusWorkbench':
+            FreeCADGui.activateWorkbench("FoamPlusWorkbench")
         gui_doc = FreeCADGui.getDocument(vobj.Object.Document)
         if not gui_doc.getInEdit():
             gui_doc.setEdit(vobj.Object.Name)

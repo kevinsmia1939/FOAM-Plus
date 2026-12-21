@@ -6,7 +6,7 @@
 # SPDX-FileCopyrightText: © 2021 Oliver Oxtoby <oliveroxtoby@gmail.com>
 # SPDX-FileCopyrightText: © 2022 Jonathan Bergh <bergh.jonathan@gmail.com>
 # SPDX-FileCopyrightText: © 2026 Kavin Teenakul <andythe_great@protonmail.com>
-# SPDX-FileNotice: Part of the CfdOF addon.
+# SPDX-FileNotice: Part of the FOAM-Plus addon.
 
 ################################################################################
 #                                                                              #
@@ -30,18 +30,18 @@
 import FreeCAD
 import FreeCADGui
 
-from CfdOF import CfdAnalysis as CfdAnalysis
-from CfdOF.Solve import CfdSolverFoam
-from CfdOF.Solve import CfdPhysicsSelection
-from CfdOF.Solve import CfdInitialiseFlowField
-from CfdOF.Solve import CfdFluidMaterial
-from CfdOF.Mesh import CfdMesh
-from CfdOF.Solve import CfdFluidBoundary
-from CfdOF.Solve import CfdRegionCoupledInterface
-from CfdOF import CfdTools
-from CfdOF.Solve import CfdCaseWriterFoam
-from CfdOF.Mesh import CfdMeshTools
-from CfdOF.Solve import CfdRunnableFoam
+from FoamPlus import CfdAnalysis as CfdAnalysis
+from FoamPlus.Solve import CfdSolverFoam
+from FoamPlus.Solve import CfdPhysicsSelection
+from FoamPlus.Solve import CfdInitialiseFlowField
+from FoamPlus.Solve import CfdFluidMaterial
+from FoamPlus.Mesh import CfdMesh
+from FoamPlus.Solve import CfdFluidBoundary
+from FoamPlus.Solve import CfdRegionCoupledInterface
+from FoamPlus import CfdTools
+from FoamPlus.Solve import CfdCaseWriterFoam
+from FoamPlus.Mesh import CfdMeshTools
+from FoamPlus.Solve import CfdRunnableFoam
 
 import tempfile
 import unittest
@@ -55,8 +55,8 @@ import subprocess
 # CFD WB unit tests                                                         *
 #                                                                           *
 # To run:                                                                   *
-#   * From command line: FreeCAD -t TestCfdOF                               *
-#   * From GUI: 'Test framework' Workbench -> Self-test -> 'TestCfdOF'      *
+#   * From command line: FreeCAD -t TestFoamPlus                               *
+#   * From GUI: 'Test framework' Workbench -> Self-test -> 'TestFoamPlus'      *
 #                                                                           *
 # ***************************************************************************
 
@@ -112,7 +112,7 @@ def makeChtTestDocument():
 
 def makeChtBoundaryTestCase():
     """Add independent meshes, paired boundaries and a solid material to the fixture."""
-    from CfdOF.Solve import CfdSolidMaterial
+    from FoamPlus.Solve import CfdSolidMaterial
 
     doc = makeChtTestDocument()
     analysis = CfdTools.getActiveAnalysis()
@@ -192,7 +192,7 @@ class SolverSelectionTest(unittest.TestCase):
 
     def test_packing_warning(self):
         from types import SimpleNamespace
-        from CfdOF.Solve.TaskPanelCfdSolverControl import TaskPanelCfdSolverControl
+        from FoamPlus.Solve.TaskPanelCfdSolverControl import TaskPanelCfdSolverControl
         labels, warnings = [], []
         label = SimpleNamespace(setText=labels.append, show=lambda: None)
         job = SimpleNamespace(solver_runner=SimpleNamespace(processOutput=lambda lines: None),
@@ -240,7 +240,7 @@ class SolverSelectionTest(unittest.TestCase):
 
     def test_foundation_modules(self):
         from pathlib import Path
-        from CfdOF.Solve.SolverSelection import installationIssue
+        from FoamPlus.Solve.SolverSelection import installationIssue
         with tempfile.TemporaryDirectory() as root:
             platform = Path(root) / 'platforms' / 'test'
             (platform / 'bin').mkdir(parents=True)
@@ -255,8 +255,8 @@ class SolverSelectionTest(unittest.TestCase):
                 module.unlink()
 
     def test_controls_and_particles(self):
-        from CfdOF.Solve import CfdMppic
-        from CfdOF.Solve.TaskPanelCfdPhysicsSelection import TaskPanelCfdPhysicsSelection
+        from FoamPlus.Solve import CfdMppic
+        from FoamPlus.Solve.TaskPanelCfdPhysicsSelection import TaskPanelCfdPhysicsSelection
         doc = FreeCAD.newDocument('SolverSelectionTest')
         self.addCleanup(FreeCAD.closeDocument, doc.Name)
         analysis = CfdAnalysis.makeCfdAnalysis('CfdAnalysis')
@@ -290,7 +290,7 @@ class SolverSelectionTest(unittest.TestCase):
         self.assertTrue(form.radioButtonSteady.isEnabled())
         form.radioButtonSteady.click()
         self.assertTrue(form.radioButtonDriftFlux.isChecked())
-        from CfdOF.Solve import CfdDriftFlux
+        from FoamPlus.Solve import CfdDriftFlux
         model.DriftSpeed = 0.012
         panel.accept()
         drift = CfdDriftFlux.getDriftFluxObject(analysis)
@@ -311,6 +311,15 @@ class SolverSelectionTest(unittest.TestCase):
         form.suspensionFluid.setCurrentIndex(form.suspensionFluid.findData(sand.Name))
         self.assertEqual(form.carrierFluid.currentData(), water.Name)
         self.assertEqual(form.packingLabel.text(), "Maximum sand fraction")
+        self.assertTrue(setup.bed.isHidden())
+        setup.side.setCurrentText("Bottom (-Z)")
+        self.assertFalse(setup.bed.isHidden())
+        setup.mean.setValue(.2)
+        setup.bed.setValue(.5)
+        form.carrierFluid.setCurrentIndex(form.carrierFluid.findData(sand.Name))
+        self.assertEqual(setup.mean.value(), 0)
+        form.carrierFluid.setCurrentIndex(form.carrierFluid.findData(water.Name))
+        self.assertEqual(setup.mean.value(), .2)
         self.assertFalse(form.driftSteadyMethod.isHidden())
         self.assertEqual(form.driftSteadyMethod.currentText(), 'SIMPLE')
         self.assertEqual(form.settlingModel.currentText(), 'Simple')
@@ -345,6 +354,9 @@ class SolverSelectionTest(unittest.TestCase):
         self.assertTrue(setup.form.packingFraction.isHidden())
         self.assertTrue(setup.form.driftSteadyMethod.isHidden())
         self.assertFalse(setup.form.driftExponent.isHidden())
+        self.assertEqual(setup.side.currentText(), "Bottom (-Z)")
+        self.assertEqual(setup.bed.value(), .5)
+        self.assertEqual(setup.mean.value(), .2)
         controls = setup.openControls
         self.assertTrue(controls['DriftA1'].isHidden())
         controls['DriftVelocityModel'].setCurrentText('general')
@@ -544,14 +556,14 @@ class InitialFillTest(unittest.TestCase):
             parcel_counts([0], [1], .1, .1, .5)
 
     def test_fill_by_volume(self):
-        from CfdOF.Solve.InitialFill import fractions
+        from FoamPlus.Solve.InitialFill import fractions
         # Both coplanar cells share the remaining 60 mL.
         alpha = fractions([1, 0, 1, 2], [40e-6, 40e-6, 80e-6, 90e-6], 100, False)
         for actual, expected in zip(alpha, [0.5, 1, 0.5, 0]):
             self.assertAlmostEqual(actual, expected)
 
     def test_percentage_uses_volume(self):
-        from CfdOF.Solve.InitialFill import fractions
+        from FoamPlus.Solve.InitialFill import fractions
         self.assertEqual(list(fractions([0, 1, 2], [1, 3, 1], 50, True)), [1, .5, 0])
         for amount in (0, 100):
             self.assertEqual(list(fractions([0, 1], [1, 2], amount, True)), [amount / 100] * 2)
@@ -559,7 +571,7 @@ class InitialFillTest(unittest.TestCase):
             fractions([0], [1e-6], 100, False)
 
     def test_direction(self):
-        from CfdOF.Solve.InitialFill import upward, DIRECTIONS
+        from FoamPlus.Solve.InitialFill import upward, DIRECTIONS
         self.assertEqual(upward(DIRECTIONS[0], [0, -9.81, 0]), [0, 1, 0])
         self.assertEqual(upward('-Z', [0, 0, 0]), [0, 0, -1])
         with self.assertRaises(ValueError):
@@ -568,11 +580,11 @@ class InitialFillTest(unittest.TestCase):
 
 class RotorDiskTest(unittest.TestCase):
     def setUp(self):
-        from CfdOF.Solve import CfdRotorDisk
+        from FoamPlus.Solve import CfdRotorDisk
         self.values = {k: default for k, _, default in CfdRotorDisk.FIELDS}
 
     def test_annular_zone_and_signed_speed(self):
-        from CfdOF.Solve.RotorDisk import dictionaries
+        from FoamPlus.Solve.RotorDisk import dictionaries
         self.values.update(Centre=(10, 0, 0), Axis=(2, 0, 0), RPM=-500)
         actions, source = dictionaries('RotorDisk001', self.values, 998)
         self.assertIn('p1 (0.015 0 0);', actions)
@@ -585,7 +597,7 @@ class RotorDiskTest(unittest.TestCase):
             self.assertIn(entry, source)
 
     def test_rotor_profiles(self):
-        from CfdOF.Solve import RotorDisk
+        from FoamPlus.Solve import RotorDisk
         self.values.update(RotorDisk.geometry('Four-blade hydrofoil', 90))
         self.assertAlmostEqual(self.values['TipChord'], 6.3)
         for profile in RotorDisk.NACA:
@@ -602,7 +614,7 @@ class RotorDiskTest(unittest.TestCase):
 
     def test_mppic_rotor_carrier(self):
         from types import SimpleNamespace
-        from CfdOF.Solve import CfdRotorDisk
+        from FoamPlus.Solve import CfdRotorDisk
         rotor = SimpleNamespace(Name='RotorDisk', Enabled=True, Proxy=CfdRotorDisk.CfdRotorDisk,
                                 ImpellerType='Custom', BladeProfile='Flat plate', ProfileReynolds='100000',
                                 CoefficientTable='', **self.values)
@@ -627,7 +639,7 @@ class RotorDiskTest(unittest.TestCase):
             writer.processRotorDisks()
 
     def test_invalid_disk(self):
-        from CfdOF.Solve.RotorDisk import dictionaries
+        from FoamPlus.Solve.RotorDisk import dictionaries
         for key, value in [('Axis', (0, 0, 0)), ('HubRadius', 45), ('Thickness', 0),
                            ('RPM', float('nan')), ('BladeCount', 0), ('TipEffect', 1.1)]:
             with self.subTest(key=key), self.assertRaises(ValueError):
@@ -636,7 +648,7 @@ class RotorDiskTest(unittest.TestCase):
 
 class SteadyChtTemplateTest(unittest.TestCase):
     def setUp(self):
-        from CfdOF.TemplateBuilder import TemplateBuilder
+        from FoamPlus.TemplateBuilder import TemplateBuilder
 
         self.temp_dir = tempfile.TemporaryDirectory()
         self.builder = TemplateBuilder.__new__(TemplateBuilder)
@@ -757,7 +769,7 @@ class SteadyChtTemplateTest(unittest.TestCase):
 
 class ChtTemperatureTemplateTest(unittest.TestCase):
     def render_fields(self, foundation=False, periodic_jump=None, second_fluid=False):
-        from CfdOF.TemplateBuilder import TemplateBuilder
+        from FoamPlus.TemplateBuilder import TemplateBuilder
 
         walls = {}
         for thermal_type in ('fixedValue', 'zeroGradient', 'fixedGradient', 'totalPower', 'heatTransferCoeff'):
@@ -807,7 +819,7 @@ class ChtTemperatureTemplateTest(unittest.TestCase):
                               'ThermalBoundaryType': 'fixedValue', 'Temperature': 320}
             settings['multiRegionFluidBoundariesByRegion']['secondary_air'] = {'secondary_wall': secondary_wall}
             settings['boundaries']['secondary_wall'] = secondary_wall
-        with tempfile.TemporaryDirectory(prefix='cfdof-temperature-templates-') as output:
+        with tempfile.TemporaryDirectory(prefix='foamplus-temperature-templates-') as output:
             builder = TemplateBuilder.__new__(TemplateBuilder)
             builder.case_path = output
             builder.template_path = os.path.join(home_path, 'Data', 'Templates', 'case')
@@ -832,7 +844,7 @@ class ChtTemperatureTemplateTest(unittest.TestCase):
         self.assertNotIn('periodic_master', fields['secondary_air'])
 
     def test_periodic_temperature_jump_templates(self):
-        from CfdOF.TemplateBuilder import TemplateBuilder
+        from FoamPlus.TemplateBuilder import TemplateBuilder
 
         for foundation in (False, True):
             fluid_t = self.render_fields(foundation, periodic_jump=True)['cooling_air']
@@ -847,7 +859,7 @@ class ChtTemperatureTemplateTest(unittest.TestCase):
             self.assertNotIn('type            uniformJump;', ordinary_t)
             self.assertIn('#include "../MMR/scalar";', ordinary_t)
 
-        with tempfile.TemporaryDirectory(prefix='cfdof-periodic-temperature-') as output:
+        with tempfile.TemporaryDirectory(prefix='foamplus-periodic-temperature-') as output:
             builder = TemplateBuilder.__new__(TemplateBuilder)
             builder.case_path = output
             builder.template_path = os.path.join(home_path, 'Data', 'Templates', 'case')
@@ -998,7 +1010,7 @@ class BlockTest(unittest.TestCase):
         doc = FreeCAD.getDocument(self.__class__.__doc_name)
         obj = doc.getObject('inlet')
         vobj = obj.ViewObject
-        from CfdOF.Solve import TaskPanelCfdFluidBoundary
+        from FoamPlus.Solve import TaskPanelCfdFluidBoundary
         physics_model = CfdTools.getPhysicsModel(self.analysis)
         material_objs = CfdTools.getMaterials(self.analysis)
         taskd = TaskPanelCfdFluidBoundary.TaskPanelCfdFluidBoundary(obj, physics_model, material_objs)
@@ -1044,14 +1056,14 @@ class BlockTest(unittest.TestCase):
 
     def writeCaseFiles(self):
         print ('Write mesh files ...')
-        from CfdOF.Mesh import TaskPanelCfdMesh
+        from FoamPlus.Mesh import TaskPanelCfdMesh
         taskd = TaskPanelCfdMesh.TaskPanelCfdMesh(self.mesh_object)
         taskd.obj = self.mesh_object.ViewObject
         taskd.writeMesh()
         taskd.closed()
 
         print ('Write case files ...')
-        from CfdOF.Solve import TaskPanelCfdSolverControl
+        from FoamPlus.Solve import TaskPanelCfdSolverControl
         solver_runner = CfdRunnableFoam.CfdRunnableFoam(self.analysis, self.solver_object)
         taskd = TaskPanelCfdSolverControl.TaskPanelCfdSolverControl(solver_runner)
         taskd.obj = self.solver_object.ViewObject
@@ -1556,7 +1568,7 @@ class MicrochipCoolingNccMacroWorkflowTest(unittest.TestCase):
                     boundary_text, 'interface_patch', 'solid', 'solid_patch')
             self.assertRegex(mapped, r'sampleMode\s+nearestPatchFaceAMI;')
             self.assertRegex(mapped, r'sampleRegion\s+solid;')
-            from CfdOF.TemplateBuilder import TemplateBuilder
+            from FoamPlus.TemplateBuilder import TemplateBuilder
             for foundation in (False, True):
                 template_settings = dict(writer.settings)
                 template_settings['system'] = dict(writer.settings['system'], FoundationChtModels=foundation,
@@ -1678,7 +1690,7 @@ class MicrochipCoolingNccMacroWorkflowTest(unittest.TestCase):
 class InterfaceNccRegionsWorkflowTest(unittest.TestCase):
     @unittest.skipUnless(FreeCAD.GuiUp, "Command registration requires the GUI")
     def test_standalone_interface_command_is_removed(self):
-        from CfdOF.Solve import CfdInterfaceNccRegions
+        from FoamPlus.Solve import CfdInterfaceNccRegions
 
         self.assertFalse(hasattr(CfdInterfaceNccRegions, 'CommandCfdInterfaceNccRegions'))
         self.assertNotIn('CfdOF_InterfaceNccRegions', FreeCADGui.listCommands())
@@ -1687,7 +1699,7 @@ class InterfaceNccRegionsWorkflowTest(unittest.TestCase):
         fccPrint('--------------- Start of CFD tests ---------------')
         makeChtTestDocument()
 
-        from CfdOF.Solve import CfdInterfaceNccRegions
+        from FoamPlus.Solve import CfdInterfaceNccRegions
 
         source_objects = [
             FreeCAD.ActiveDocument.FluidRegion,
@@ -1716,7 +1728,7 @@ class InterfaceNccRegionsWorkflowTest(unittest.TestCase):
             self.assertTrue(region_obj.Tools)
             self.assertNotEqual(region_obj.Base, source_obj)
 
-        from CfdOF.Solve import CfdRegionCoupledInterface
+        from FoamPlus.Solve import CfdRegionCoupledInterface
         self.assertEqual(
             [CfdRegionCoupledInterface.getRegionName(region) for region in region_objects],
             ["FluidRegion", "SolidRegion"],
@@ -1779,7 +1791,7 @@ class InterfaceNccRegionsWorkflowTest(unittest.TestCase):
             interface.RegionNames = [CfdRegionCoupledInterface.getRegionName(region_obj) for region_obj in region_objects]
             interface.ShapeRefs = CfdInterfaceNccRegions.generateInterfaceFaceRefs(region_objects)
             interface.InterfacePairs = interface_pairs
-            from CfdOF.Solve import TaskPanelCfdRegionCoupledInterface
+            from FoamPlus.Solve import TaskPanelCfdRegionCoupledInterface
             task_panel = TaskPanelCfdRegionCoupledInterface.TaskPanelCfdRegionCoupledInterface(interface)
             expected_labels = ["{} ({})".format(source.Label, CfdRegionCoupledInterface.getRegionName(region))
                                for source, region in zip(source_objects, region_objects)]
@@ -1871,10 +1883,10 @@ class InterfaceNccRegionsWorkflowTest(unittest.TestCase):
         fccPrint('--------------- Start of CFD tests ---------------')
         makeChtTestDocument()
 
-        from CfdOF.Mesh import CfdMesh
-        from CfdOF.Solve import CfdFluidBoundary
-        from CfdOF.Solve import CfdInterfaceNccRegions
-        from CfdOF.Solve import CfdSolidMaterial
+        from FoamPlus.Mesh import CfdMesh
+        from FoamPlus.Solve import CfdFluidBoundary
+        from FoamPlus.Solve import CfdInterfaceNccRegions
+        from FoamPlus.Solve import CfdSolidMaterial
 
         doc = FreeCAD.ActiveDocument
         analysis = CfdTools.getActiveAnalysis()
@@ -1940,7 +1952,7 @@ class InterfaceNccRegionsWorkflowTest(unittest.TestCase):
         fccPrint('--------------- Start of CFD tests ---------------')
         makeChtTestDocument()
 
-        from CfdOF.Solve import CfdInterfaceNccRegions
+        from FoamPlus.Solve import CfdInterfaceNccRegions
         import Part
 
         doc = FreeCAD.ActiveDocument
@@ -1987,7 +1999,7 @@ class InterfaceNccRegionsWorkflowTest(unittest.TestCase):
         for source_obj in source_objects:
             self.assertIsNotNone(doc.getObject("NccSourceClone_{}".format(source_obj.Name)))
 
-        from CfdOF.Solve import CfdRegionCoupledInterface
+        from FoamPlus.Solve import CfdRegionCoupledInterface
         shape_refs, interface_pairs = CfdRegionCoupledInterface.generatePairedTouchingFaceData(region_objects)
         self.assertTrue(shape_refs)
         self.assertTrue(interface_pairs)
@@ -1999,8 +2011,8 @@ class InterfaceNccRegionsWorkflowTest(unittest.TestCase):
         fccPrint('--------------- Start of CFD tests ---------------')
         makeChtTestDocument()
 
-        from CfdOF.Solve import CfdInterfaceNccRegions
-        from CfdOF.Solve import CfdRegionCoupledInterface
+        from FoamPlus.Solve import CfdInterfaceNccRegions
+        from FoamPlus.Solve import CfdRegionCoupledInterface
         import Part
 
         doc = FreeCAD.ActiveDocument
@@ -2037,7 +2049,7 @@ class InterfaceNccRegionsWorkflowTest(unittest.TestCase):
         fccPrint('--------------- Start of CFD tests ---------------')
         makeChtTestDocument()
 
-        from CfdOF.Solve import CfdInterfaceNccRegions
+        from FoamPlus.Solve import CfdInterfaceNccRegions
         import Part
 
         doc = FreeCAD.ActiveDocument
@@ -2069,8 +2081,8 @@ class InterfaceNccRegionsWorkflowTest(unittest.TestCase):
         fccPrint('--------------- Start of CFD tests ---------------')
         makeChtTestDocument()
 
-        from CfdOF.Solve import CfdInterfaceNccRegions
-        from CfdOF.Solve import CfdRegionCoupledInterface
+        from FoamPlus.Solve import CfdInterfaceNccRegions
+        from FoamPlus.Solve import CfdRegionCoupledInterface
         import Part
 
         doc = FreeCAD.ActiveDocument
@@ -2105,8 +2117,8 @@ class InterfaceNccRegionsWorkflowTest(unittest.TestCase):
         fccPrint('--------------- Start of CFD tests ---------------')
         makeChtTestDocument()
 
-        from CfdOF.Solve import CfdInterfaceNccRegions
-        from CfdOF.Solve import CfdRegionCoupledInterface
+        from FoamPlus.Solve import CfdInterfaceNccRegions
+        from FoamPlus.Solve import CfdRegionCoupledInterface
         import Part
 
         doc = FreeCAD.ActiveDocument
@@ -2145,8 +2157,8 @@ class InterfaceNccRegionsWorkflowTest(unittest.TestCase):
         fccPrint('--------------- Start of CFD tests ---------------')
         makeChtTestDocument()
 
-        from CfdOF.Solve import CfdInterfaceNccRegions
-        from CfdOF.Solve import CfdRegionCoupledInterface
+        from FoamPlus.Solve import CfdInterfaceNccRegions
+        from FoamPlus.Solve import CfdRegionCoupledInterface
         import Part
 
         doc = FreeCAD.ActiveDocument
@@ -2223,7 +2235,7 @@ class MeshShapeSelectionTest(unittest.TestCase):
             FreeCAD.closeDocument(doc.Name)
 
     def test_mesh_case_name_is_preserved(self):
-        from CfdOF.Mesh import TaskPanelCfdMesh
+        from FoamPlus.Mesh import TaskPanelCfdMesh
 
         doc = FreeCAD.newDocument('MeshCaseNameTest')
         panel = None
@@ -2301,7 +2313,7 @@ class MeshShapeSelectionTest(unittest.TestCase):
             FreeCAD.closeDocument(doc.Name)
 
     def test_mesh_shape_selection(self):
-        from CfdOF.Mesh import TaskPanelCfdMesh
+        from FoamPlus.Mesh import TaskPanelCfdMesh
 
         doc = FreeCAD.newDocument("MeshShapeSelectionTest")
         panels = []
@@ -2358,7 +2370,7 @@ class MultiRegionRemeshTest(unittest.TestCase):
     def test_solver_remeshes_all_regions_before_solving(self):
         from types import SimpleNamespace
         from unittest.mock import Mock, patch
-        from CfdOF.Solve import TaskPanelCfdSolverControl
+        from FoamPlus.Solve import TaskPanelCfdSolverControl
 
         panel = TaskPanelCfdSolverControl.TaskPanelCfdSolverControl.__new__(
             TaskPanelCfdSolverControl.TaskPanelCfdSolverControl)
@@ -2398,7 +2410,7 @@ class BoundaryFaceAssignmentTest(unittest.TestCase):
         analysis = makeChtBoundaryTestCase()
         doc = FreeCAD.ActiveDocument
         try:
-            with tempfile.TemporaryDirectory(prefix='cfdof-first-region-mesh-') as output:
+            with tempfile.TemporaryDirectory(prefix='foamplus-first-region-mesh-') as output:
                 analysis.OutputPath = output
                 fluid_mesh, solid_mesh = CfdTools.getMeshObjects(analysis)
                 doc.removeObject(solid_mesh.Name)
@@ -2471,7 +2483,7 @@ class SolidExternalBoundaryTest(unittest.TestCase):
             boundary.ShapeRefs = [(solid, (external_face,))]
             analysis.addObject(boundary)
             if FreeCAD.GuiUp:
-                from CfdOF.Solve import TaskPanelCfdFluidBoundary
+                from FoamPlus.Solve import TaskPanelCfdFluidBoundary
                 panel = TaskPanelCfdFluidBoundary.TaskPanelCfdFluidBoundary(
                     boundary, CfdTools.getPhysicsModel(analysis), CfdTools.getMaterials(analysis))
                 self.assertTrue(panel.form.basicFrame.isHidden())
@@ -2496,7 +2508,7 @@ class SolidExternalBoundaryTest(unittest.TestCase):
                 FreeCADGui.ActiveDocument.resetEdit()
                 FreeCAD.ActiveDocument.removeObject(created.Name)
                 FreeCADGui.Selection.clearSelection()
-            with tempfile.TemporaryDirectory(prefix='cfdof-solid-boundary-') as output:
+            with tempfile.TemporaryDirectory(prefix='foamplus-solid-boundary-') as output:
                 analysis.OutputPath = output
                 writer = CfdCaseWriterFoam.CfdCaseWriterFoam(analysis)
                 for thermal_type, foam_type in (
@@ -2533,7 +2545,7 @@ class SolidExternalBoundaryTest(unittest.TestCase):
 
 class SingleRegionPeriodicCaseTest(unittest.TestCase):
     def test_empty_template_iteration_writes_no_blocks(self):
-        from CfdOF.TemplateBuilder import TemplateBuilder
+        from FoamPlus.TemplateBuilder import TemplateBuilder
 
         builder = TemplateBuilder.__new__(TemplateBuilder)
         builder.settings = {'items': {}}
@@ -2562,7 +2574,7 @@ class SingleRegionPeriodicCaseTest(unittest.TestCase):
                     boundary.PeriodicSeparationVector = FreeCAD.Vector(60, 0, 0)
             doc.recompute()
 
-            with tempfile.TemporaryDirectory(prefix='cfdof-single-periodic-') as output:
+            with tempfile.TemporaryDirectory(prefix='foamplus-single-periodic-') as output:
                 analysis.OutputPath = output
                 writer = CfdCaseWriterFoam.CfdCaseWriterFoam(analysis)
                 writer.writeCase()
@@ -2595,7 +2607,7 @@ class FluidPeriodicTemperatureJumpTest(unittest.TestCase):
             analysis.Document.recompute()
 
             if FreeCAD.GuiUp:
-                from CfdOF.Solve import TaskPanelCfdFluidBoundary
+                from FoamPlus.Solve import TaskPanelCfdFluidBoundary
                 panel = TaskPanelCfdFluidBoundary.TaskPanelCfdFluidBoundary(
                     master, CfdTools.getPhysicsModel(analysis), CfdTools.getMaterials(analysis))
                 self.assertTrue(panel.form.checkPeriodicTemperatureJump.isChecked())
@@ -2604,7 +2616,7 @@ class FluidPeriodicTemperatureJumpTest(unittest.TestCase):
                 panel.closing()
                 panel.form.close()
 
-            with tempfile.TemporaryDirectory(prefix='cfdof-fluid-periodic-') as output:
+            with tempfile.TemporaryDirectory(prefix='foamplus-fluid-periodic-') as output:
                 analysis.OutputPath = output
                 writer = CfdCaseWriterFoam.CfdCaseWriterFoam(analysis)
                 writer.writeCase()
@@ -2659,7 +2671,7 @@ class SolidPeriodicBoundaryTest(unittest.TestCase):
             doc.recompute()
 
             if FreeCAD.GuiUp:
-                from CfdOF.Solve import TaskPanelCfdFluidBoundary
+                from FoamPlus.Solve import TaskPanelCfdFluidBoundary
                 panel = TaskPanelCfdFluidBoundary.TaskPanelCfdFluidBoundary(
                     slave, CfdTools.getPhysicsModel(analysis), CfdTools.getMaterials(analysis))
                 self.assertEqual(panel.form.comboBoundaryType.currentText(), CfdFluidBoundary.BOUNDARY_NAMES[4])
@@ -2673,7 +2685,7 @@ class SolidPeriodicBoundaryTest(unittest.TestCase):
                 panel.closing()
                 panel.form.close()
 
-            with tempfile.TemporaryDirectory(prefix='cfdof-solid-periodic-') as output:
+            with tempfile.TemporaryDirectory(prefix='foamplus-solid-periodic-') as output:
                 analysis.OutputPath = output
                 writer = CfdCaseWriterFoam.CfdCaseWriterFoam(analysis)
                 writer.writeCase()
@@ -2897,7 +2909,7 @@ class ExplicitRegionBoundaryTest(unittest.TestCase):
 class GmshRegionVolumeTest(unittest.TestCase):
     def test_volumes_follow_explicit_mesh_geometry(self):
         import Part
-        from CfdOF.Solve import CfdSolidMaterial
+        from FoamPlus.Solve import CfdSolidMaterial
 
         doc = FreeCAD.newDocument('ExplicitGmshRegionTest')
         try:
@@ -2919,7 +2931,7 @@ class GmshRegionVolumeTest(unittest.TestCase):
             mesh.MeshUtility = 'gmsh'
             mesh.Part = selected
             doc.recompute()
-            with tempfile.TemporaryDirectory(prefix='cfdof-explicit-gmsh-') as output:
+            with tempfile.TemporaryDirectory(prefix='foamplus-explicit-gmsh-') as output:
                 analysis.OutputPath = output
                 for subshape, volumes in (('', '1, 2'), ('Solid2', '1')):
                     mesh.PartSubShape = subshape
@@ -2951,7 +2963,7 @@ class SnappyChtPatchRefinementTest(unittest.TestCase):
             mesh.MeshUtility = 'snappyHexMesh'
             mesh.PointInMesh = {'x': '29.31 mm', 'y': '9.51 mm', 'z': '22.11 mm'}
             mesh.ImplicitEdgeDetection = True
-            with tempfile.TemporaryDirectory(prefix='cfdof-snappy-cht-') as output:
+            with tempfile.TemporaryDirectory(prefix='foamplus-snappy-cht-') as output:
                 analysis.OutputPath = output
                 for phase, edge_length, edge_level, surface_level, explicit in (
                         ('MultiRegion', 1.0, 2, 1, True),
@@ -2983,7 +2995,7 @@ class CfMeshChtPatchRefinementTest(unittest.TestCase):
             physics = CfdTools.getPhysicsModel(analysis)
             mesh = next(mesh for mesh in CfdTools.getMeshObjects(analysis) if mesh.Part == doc.SolidRegion)
             mesh.MeshUtility = 'cfMesh'
-            with tempfile.TemporaryDirectory(prefix='cfdof-cfmesh-cht-') as output:
+            with tempfile.TemporaryDirectory(prefix='foamplus-cfmesh-cht-') as output:
                 analysis.OutputPath = output
                 tools = CfdMeshTools.CfdMeshTools(mesh)
                 tools.writeMesh()
@@ -3059,15 +3071,15 @@ class NccPairingTopologyTest(unittest.TestCase):
 
 class SolidHeatGenerationTest(unittest.TestCase):
     def test_signed_heat_generation(self):
-        from CfdOF.TemplateBuilder import TemplateBuilder
+        from FoamPlus.TemplateBuilder import TemplateBuilder
         panel = None
         try:
             analysis = makeChtBoundaryTestCase()
             material = CfdTools.getSolidMaterials(analysis)[0]
             if FreeCAD.GuiUp:
-                from CfdOF.Solve.TaskPanelCfdSolidProperties import TaskPanelCfdSolidProperties
+                from FoamPlus.Solve.TaskPanelCfdSolidProperties import TaskPanelCfdSolidProperties
                 panel = TaskPanelCfdSolidProperties(material)
-            with tempfile.TemporaryDirectory(prefix='cfdof-signed-heat-') as output:
+            with tempfile.TemporaryDirectory(prefix='foamplus-signed-heat-') as output:
                 analysis.OutputPath = output
                 for value in (-1000000, 0, 1000000):
                     material.HeatGeneration = '{} W/m^3'.format(value)
@@ -3088,7 +3100,7 @@ class SolidHeatGenerationTest(unittest.TestCase):
                         settings = dict(writer.settings)
                         settings['system'] = dict(settings['system'], FoundationChtModels=foundation,
                                                   SolidEnergyField='e' if foundation else 'h')
-                        with tempfile.TemporaryDirectory(prefix='cfdof-signed-template-') as case_dir:
+                        with tempfile.TemporaryDirectory(prefix='foamplus-signed-template-') as case_dir:
                             TemplateBuilder(case_dir, writer.template_path, settings)
                             filename = 'fvModels' if foundation else 'fvOptions'
                             with open(os.path.join(case_dir, 'constant', 'SolidRegion', filename)) as fid:
@@ -3112,7 +3124,7 @@ class SolidHeatGenerationTest(unittest.TestCase):
 class SolidMaterialCardsTest(unittest.TestCase):
     @unittest.skipUnless(FreeCAD.GuiUp, "Solid material selection requires the GUI")
     def test_selected_shape_populates_solid_material(self):
-        from CfdOF.Solve import CfdSolidMaterial
+        from FoamPlus.Solve import CfdSolidMaterial
 
         doc = FreeCAD.newDocument("SelectedSolidMaterialTest")
         try:
@@ -3149,7 +3161,7 @@ class SolidMaterialCardsTest(unittest.TestCase):
 
     @unittest.skipUnless(FreeCAD.GuiUp, "Solid material panel requires the GUI")
     def test_default_solid_material_name(self):
-        from CfdOF.Solve import CfdSolidMaterial, TaskPanelCfdSolidProperties
+        from FoamPlus.Solve import CfdSolidMaterial, TaskPanelCfdSolidProperties
 
         doc = FreeCAD.newDocument("SolidMaterialNameTest")
         panels = []
@@ -3198,7 +3210,7 @@ class SolidMaterialCardsTest(unittest.TestCase):
 
 class NccGeometryBackendTest(unittest.TestCase):
     def test_touching_regions_preserve_source_geometry(self):
-        from CfdOF.Solve import CfdInterfaceNccRegions
+        from FoamPlus.Solve import CfdInterfaceNccRegions
 
         doc = FreeCAD.newDocument('NccGeometryBackendTest')
         try:
@@ -3286,7 +3298,7 @@ def updateReferenceDirectory(ref_dir, case_dir):
 
 def runCfdUnitTests():
     suite = unittest.TestSuite()
-    suite.addTest(unittest.defaultTestLoader.loadTestsFromName("TestCfdOF"))
+    suite.addTest(unittest.defaultTestLoader.loadTestsFromName("TestFoamPlus"))
     r = unittest.TextTestRunner()
     r.run(suite)
 

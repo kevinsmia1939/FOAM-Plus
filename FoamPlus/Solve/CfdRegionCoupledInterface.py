@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-or-later
 # SPDX-FileCopyrightText: © 2026 Kavin Teenakul <andythe_great@protonmail.com>
-# SPDX-FileNotice: Part of the CfdOF addon.
+# SPDX-FileNotice: Part of the FOAM-Plus addon.
 
 import os
 import json
@@ -534,10 +534,10 @@ class CommandCfdRegionCoupledInterface:
         return {
             'Pixmap': os.path.join(CfdTools.getModulePath(), "Gui", "Icons",
                                    "region_coupled_interface.svg"),
-            'MenuText': QT_TRANSLATE_NOOP("CfdOF_RegionCoupledInterface",
+            'MenuText': QT_TRANSLATE_NOOP("FoamPlus_RegionCoupledInterface",
                                           "Region-coupled interface"),
             'ToolTip': QT_TRANSLATE_NOOP(
-                "CfdOF_RegionCoupledInterface",
+                "FoamPlus_RegionCoupledInterface",
                 "Create a non-conformal region-coupled interface boundary"),
         }
 

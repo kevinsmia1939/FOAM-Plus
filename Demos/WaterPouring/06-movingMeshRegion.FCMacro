@@ -1,5 +1,5 @@
 # make the MMR region
-from CfdOF.Mesh import CfdMeshRefinement
+from FoamPlus.Mesh import CfdMeshRefinement
 CfdMeshRefinement.makeCfdMeshRefinement(App.ActiveDocument.Body004_Mesh)
 FreeCAD.ActiveDocument.MeshRefinement.ShapeRefs = [
 (FreeCAD.ActiveDocument.getObject('Body002'), ('',))]

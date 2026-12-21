@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-or-later
 # SPDX-FileCopyrightText: © 2024 Oliver Oxtoby <oliveroxtoby@gmail.com>
-# SPDX-FileNotice: Part of the CfdOF addon.
+# SPDX-FileNotice: Part of the FOAM-Plus addon.
 
 ################################################################################
 #                                                                              #
@@ -27,8 +27,8 @@ import FreeCAD
 import FreeCADGui
 from FoamPlus import CfdTools
 from PySide import QtCore
-import TestCfdOF
-from TestCfdOF import runCfdUnitTests, updateReferenceFiles, cleanCfdUnitTests
+import TestFoamPlus
+from TestFoamPlus import runCfdUnitTests, updateReferenceFiles, cleanCfdUnitTests
 
 from PySide.QtCore import QT_TRANSLATE_NOOP
 
@@ -39,9 +39,9 @@ class CommandCfdRunTests:
         pass
 
     def GetResources(self):
-        return {'MenuText': QT_TRANSLATE_NOOP("CfdOF_RunTests",
+        return {'MenuText': QT_TRANSLATE_NOOP("FoamPlus_RunTests",
                                                      "Run FOAM-Plus tests"),
-                'ToolTip': QT_TRANSLATE_NOOP("CfdOF_RunTests",
+                'ToolTip': QT_TRANSLATE_NOOP("FoamPlus_RunTests",
                                                     "Run FOAM-Plus tests")}
 
     def IsActive(self):
@@ -57,9 +57,9 @@ class CommandCfdUpdateTestData:
         pass
 
     def GetResources(self):
-        return {'MenuText': QT_TRANSLATE_NOOP("CfdOF_UpdateTestData",
+        return {'MenuText': QT_TRANSLATE_NOOP("FoamPlus_UpdateTestData",
                                                      "Update test reference data"),
-                'ToolTip': QT_TRANSLATE_NOOP("CfdOF_UpdateTestData",
+                'ToolTip': QT_TRANSLATE_NOOP("FoamPlus_UpdateTestData",
                                                     "Use latest test run as new reference data for tests")}
 
     def IsActive(self):
@@ -75,9 +75,9 @@ class CommandCfdCleanTests:
         pass
 
     def GetResources(self):
-        return {'MenuText': QT_TRANSLATE_NOOP("CfdOF_CleanTests",
+        return {'MenuText': QT_TRANSLATE_NOOP("FoamPlus_CleanTests",
                                                      "Clean FOAM-Plus tests"),
-                'ToolTip': QT_TRANSLATE_NOOP("CfdOF_CleanTests",
+                'ToolTip': QT_TRANSLATE_NOOP("FoamPlus_CleanTests",
                                                     "Clean up temporary data created by FOAM-Plus unit tests")}
 
     def IsActive(self):

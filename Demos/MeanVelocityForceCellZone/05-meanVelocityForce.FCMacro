@@ -1,5 +1,5 @@
-from CfdOF.Solve import CfdMeanVelocityForce
-from CfdOF import CfdTools
+from FoamPlus.Solve import CfdMeanVelocityForce
+from FoamPlus import CfdTools
 
 CfdTools.getActiveAnalysis().addObject(CfdMeanVelocityForce.makeCfdMeanVelocityForce())
 App.ActiveDocument.MeanVelocityForce.SelectionMode = 'cellZone'

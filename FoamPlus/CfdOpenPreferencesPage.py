@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-or-later
 # SPDX-FileCopyrightText: © 2024 hasecilu <hasecilu@tuta.io>
-# SPDX-FileNotice: Part of the CfdOF addon.
+# SPDX-FileNotice: Part of the FOAM-Plus addon.
 
 ################################################################################
 #                                                                              #
@@ -33,9 +33,9 @@ class CommandCfdOpenPreferencesPage:
         pass
 
     def GetResources(self):
-        return {'MenuText': QT_TRANSLATE_NOOP("CfdOF_OpenPreferences",
+        return {'MenuText': QT_TRANSLATE_NOOP("FoamPlus_OpenPreferences",
                                                 "Open preferences"),
-                'ToolTip': QT_TRANSLATE_NOOP("CfdOF_OpenPreferences",
+                'ToolTip': QT_TRANSLATE_NOOP("FoamPlus_OpenPreferences",
                                                 "Opens the FOAM-Plus preferences page")}
     def IsActive(self):
         return True

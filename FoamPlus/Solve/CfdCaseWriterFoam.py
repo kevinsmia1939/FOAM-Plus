@@ -5,7 +5,7 @@
 # SPDX-FileCopyrightText: © 2019 Oliver Oxtoby <oliveroxtoby@gmail.com>
 # SPDX-FileCopyrightText: © 2022 Jonathan Bergh <bergh.jonathan@gmail.com>
 # SPDX-FileCopyrightText: © 2026 Kavin Teenakul <andythe_great@protonmail.com>
-# SPDX-FileNotice: Part of the CfdOF addon.
+# SPDX-FileNotice: Part of the FOAM-Plus addon.
 
 ################################################################################
 #                                                                              #
@@ -379,6 +379,11 @@ class CfdCaseWriterFoam:
             self.settings['solver']['SolverName'] == 'MPPICFoam' and
             self.settings['solver']['Parallel'] and bool(self.settings['createPeriodics']))
 
+        from FoamPlus.Solve import YPlus
+        if not YPlus.supported(self.physics_model):
+            self.settings['solver']['WriteYPlus'] = False
+        regions = self.settings['multiRegionFluidNames'] if self.settings['multiRegionEnabled'] else []
+        self.settings['yPlusRegions'] = {'yPlus_' + region: region for region in regions} or {'yPlus': ''}
         TemplateBuilder(self.case_folder, self.template_path, self.settings)
         if filters:
             from FoamPlus.Solve import FilteredDrift

@@ -1,6 +1,6 @@
 ---
 name: Reporting
-about: Please use this to report problems with CfdOF
+about: Please use this to report problems with FOAM-Plus
 title: Bug reporting
 labels: ''
 assignees: ''
